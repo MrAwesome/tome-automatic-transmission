@@ -3,6 +3,7 @@ local _M = {}
 local GLOBAL_SETTINGS_KEY = "no_auto_use_during_speed_talents"
 local EQUILIBRIUM_FAIL_CHANCE_KEY = "equilibrium_fail_chance_threshold"
 local DEBUFF_FAIL_CHANCE_KEY = "debuff_fail_chance_threshold"
+local AUTO_EXPLORE_LOST_SIGHT_KEY = "stop_auto_explore_on_lost_enemy_sight"
 
 _M.defaults = {
 	enabled = true,
@@ -85,6 +86,29 @@ function _M.setDebuffFailChanceThreshold(threshold)
 	end
 end
 
+--- Whether a living enemy leaving sight stops auto-explore. Defaults to true.
+function _M.stopAutoExploreOnLostEnemySight()
+	local settings = config and config.settings and config.settings.tome and config.settings.tome.auto_use_tweaks
+	if not settings then return true end
+	local enabled = settings[AUTO_EXPLORE_LOST_SIGHT_KEY]
+	if enabled == nil then return true end
+	return enabled and true or false
+end
+
+function _M.setStopAutoExploreOnLostEnemySight(enabled)
+	if not config then return end
+	config.settings = config.settings or {}
+	config.settings.tome = config.settings.tome or {}
+	config.settings.tome.auto_use_tweaks = config.settings.tome.auto_use_tweaks or {}
+	config.settings.tome.auto_use_tweaks[AUTO_EXPLORE_LOST_SIGHT_KEY] = enabled and true or false
+
+	if game then
+		local value = config.settings.tome.auto_use_tweaks[AUTO_EXPLORE_LOST_SIGHT_KEY]
+		game:saveSettings("tome.auto_use_tweaks." .. AUTO_EXPLORE_LOST_SIGHT_KEY,
+			("tome.auto_use_tweaks.%s = %s\n"):format(AUTO_EXPLORE_LOST_SIGHT_KEY, tostring(value)))
+	end
+end
+
 function _M.copy(t)
 	local u = {}
 	for k, v in pairs(t) do
@@ -112,10 +136,99 @@ function _M.merge(base, overrides)
 	return out
 end
 
+local OBJECT_KEY_PREFIX = "object:"
+local ITEM_PREF_PREFIX = "item:"
+
+--- Object-use talents (T_ACTIVATE_OBJECT_N) are temporary IDs that get
+--- reassigned when inventory changes. Resolve them to a stable key per object
+--- so rules do not leak between items.
+local function objectFor(player, talent_id)
+	if type(talent_id) ~= "string" or not player or not player.talents_def then return nil end
+	local t = player.talents_def[talent_id]
+	if not (t and t.is_object_use and t.getObject) then return nil end
+	local ok, o = pcall(t.getObject, player, t)
+	if ok then return o end
+	return nil
+end
+
+local function objectConfigKey(o)
+	if not o then return nil end
+	return OBJECT_KEY_PREFIX .. tostring(o.uid or o.name or "unknown")
+end
+
+--- Return the stable storage key for a talent or object-use talent. This is a
+--- no-op for normal talents and for keys already in stable form.
+function _M.key(player, talent_id)
+	if type(talent_id) == "string" and talent_id:sub(1, #OBJECT_KEY_PREFIX) == OBJECT_KEY_PREFIX then
+		return talent_id
+	end
+	local o = objectFor(player, talent_id)
+	return objectConfigKey(o) or talent_id
+end
+
+local function itemName(o)
+	if not o then return nil end
+	local ok, name = pcall(o.getName, o, {no_add_name=true, force_id=true, no_count=true})
+	if ok and name then return name end
+	return o.name
+end
+
+--- Cross-character item prefs key by what the item does, not what it is
+--- called. This lets different tiers/prefixes/rare names of the same power
+--- share defaults, while per-character config stays per object uid.
+local function powerPrefKey(o)
+	if not o then return nil end
+
+	if o.inscription_talent then
+		return "inscription:" .. tostring(o.inscription_talent)
+	end
+
+	if o.use_talent and o.use_talent.id then
+		return "talent:" .. tostring(o.use_talent.id)
+	end
+
+	local keywords = {}
+	for _, entry in ipairs(o.ego_list or {}) do
+		local ego = entry[1]
+		if ego then
+			local activates = (ego.use_power and ego.use_power.use) or
+				(ego.use_talent and ego.use_talent.id) or
+				ego.inscription_talent
+			if activates then
+				if ego.inscription_talent then
+					return "inscription:" .. tostring(ego.inscription_talent)
+				end
+				if ego.use_talent and ego.use_talent.id then
+					return "talent:" .. tostring(ego.use_talent.id)
+				end
+				if ego.keywords then
+					for k in pairs(ego.keywords) do keywords[#keywords + 1] = tostring(k) end
+				end
+			end
+		end
+	end
+
+	if #keywords > 0 then
+		table.sort(keywords)
+		return ("power:%s/%s:%s"):format(tostring(o.type or "?"), tostring(o.subtype or "?"), table.concat(keywords, "+"))
+	end
+
+	return nil
+end
+
+local function objectPrefKey(o)
+	return powerPrefKey(o) or (ITEM_PREF_PREFIX .. tostring(itemName(o) or "unknown"))
+end
+
 local function prefKey(player, talent_id)
+	if type(talent_id) == "string" and talent_id:sub(1, #ITEM_PREF_PREFIX) == ITEM_PREF_PREFIX then
+		return talent_id
+	end
+	local o = objectFor(player, talent_id)
+	if o then return objectPrefKey(o) end
 	local t = player.talents_def[talent_id]
 	if t and t.name then return t.name end
-	local o = player:findInAllInventories(talent_id, {no_add_name=true, force_id=true, no_count=true})
+	o = player:findInAllInventories(talent_id, {no_add_name=true, force_id=true, no_count=true})
 	if o and o.use_talent and o.use_talent.id then
 		local tt = player.talents_def[o.use_talent.id]
 		if tt and tt.name then return tt.name end
@@ -124,9 +237,25 @@ local function prefKey(player, talent_id)
 	return talent_id
 end
 
+--- Old releases stored item prefs by item name. Read those once if no power
+--- pref exists yet, then migrate to the power key.
+local function legacyPrefKey(player, talent_id)
+	local o = objectFor(player, talent_id)
+	if o then return ITEM_PREF_PREFIX .. tostring(itemName(o) or "unknown") end
+	return nil
+end
+
 function _M.defaultsFor(player, talent_id)
 	local Prefs = require "mod.auto_use.prefs"
-	local pref = Prefs.get(prefKey(player, talent_id))
+	local key = prefKey(player, talent_id)
+	local pref = Prefs.get(key)
+	if not pref then
+		local legacy = legacyPrefKey(player, talent_id)
+		if legacy and legacy ~= key then
+			pref = Prefs.get(legacy)
+			if pref then Prefs.set(key, pref) end
+		end
+	end
 	if pref then
 		local merged = _M.merge(_M.defaults, pref)
 		merged.enabled = true
@@ -137,7 +266,7 @@ end
 
 function _M.get(player, talent_id)
 	player.talents_auto_config = player.talents_auto_config or {}
-	local cfg = player.talents_auto_config[talent_id]
+	local cfg = player.talents_auto_config[_M.key(player, talent_id)]
 	if cfg then
 		local merged = _M.merge(_M.defaults, cfg)
 		merged.enabled = true
@@ -148,7 +277,7 @@ end
 
 function _M.set(player, talent_id, cfg)
 	player.talents_auto_config = player.talents_auto_config or {}
-	player.talents_auto_config[talent_id] = _M.copy(cfg)
+	player.talents_auto_config[_M.key(player, talent_id)] = _M.copy(cfg)
 	local Prefs = require "mod.auto_use.prefs"
 	Prefs.set(prefKey(player, talent_id), cfg)
 end

@@ -6,8 +6,19 @@ local Evaluate = require "mod.auto_use.evaluate"
 local left_click_trigger = false
 local lc_target = nil
 local talents_ran_check = false
+local trackAutoExploreCombat
+
+function _M:markAutoExploreManual()
+	if not self._auto_explore_session and not self._auto_explore_combat and not self._auto_explore_rest_pending then return end
+	self._auto_explore_manual = true
+	self._auto_explore_combat = nil
+	self._auto_explore_session = nil
+	self._auto_explore_rest_pending = nil
+	if self.running and self.running.explore then self:runStop() end
+end
 
 function _M:iclicked(a)
+	self:markAutoExploreManual()
 	left_click_trigger = true
 	lc_target = a
 	talents_ran_check = false
@@ -54,6 +65,7 @@ local function resolveTalent(self, tid)
 end
 
 function _M:automaticTalents()
+	if trackAutoExploreCombat then trackAutoExploreCombat(self) end
 	if self.no_automatic_talents or self.talents_auto_off then return end
 
 	self:attr("_forbid_sounds", 1)
@@ -99,7 +111,9 @@ function _M:automaticTalents()
 						cd = self:getTalentCooldown(t) or 0,
 						tid = tid,
 						bind_id = bind_id,
+						key = Config.key(self, bind_id),
 						is_item = inventory,
+						is_object = t.is_object_use == true,
 						item_name = item_name,
 						ftarget = lc_target,
 					}
@@ -109,21 +123,32 @@ function _M:automaticTalents()
 	end
 
 	if self.talents_auto_order then
+		local uses_by_key = {}
 		local uses_by_bind = {}
 		local uses_by_tid = {}
 		local uses_by_name = {}
 		for _, use in ipairs(uses) do
+			uses_by_key[use.key] = use
 			uses_by_bind[use.bind_id] = use
 			uses_by_tid[use.tid] = use
-			uses_by_name[use.name] = use
+			-- Object-use talents all share the name "Activate Object"; keep them
+			-- out of the name fallback so ordering cannot match the wrong item.
+			if not use.is_object then uses_by_name[use.name] = use end
 		end
 		local sorted_uses = {}
 		local seen = {}
-		for _, key in ipairs(self.talents_auto_order) do
-			local use = uses_by_bind[key] or uses_by_tid[key] or uses_by_name[key]
+		for index, key in ipairs(self.talents_auto_order) do
+			local resolved_key = Config.key(self, key)
+			-- Migrate legacy tid-based order entries to stable object keys as we go.
+			self.talents_auto_order[index] = resolved_key
+			local use = uses_by_key[resolved_key] or uses_by_key[key] or uses_by_bind[key] or uses_by_tid[key]
 			if not use then
 				local tt = self.talents_def[key]
-				if tt then use = uses_by_name[tt.name] end
+				if tt then
+					if not tt.is_object_use then use = uses_by_name[tt.name] end
+				else
+					use = uses_by_name[key]
+				end
 			end
 			if use and not seen[use.bind_id] then
 				table.insert(sorted_uses, use)
@@ -175,6 +200,7 @@ function _M:automaticTalents()
 	lc_target = nil
 	left_click_trigger = false
 	self:attr("_forbid_sounds", -1)
+	if trackAutoExploreCombat then trackAutoExploreCombat(self) end
 end
 
 --- Override restCheck so rest waits for cooldowns of talents whose auto-use
@@ -198,6 +224,146 @@ function _M:restCheck(...)
 		self.talents_auto[tid] = true
 	end
 	return ok, msg
+end
+
+local function newAutoExploreCombat()
+	return {level=game.level, enemies={}, blind=false, had_enemy=false, last_seen=game.turn}
+end
+
+trackAutoExploreCombat = function(self, no_stop)
+	if not game or not game.level or self.dead or self.resting then return end
+	if self.running and self.running.explore then self._auto_explore_session = true end
+	if not self._auto_explore_session then return end
+
+	local combat = self._auto_explore_combat
+	if combat and combat.level ~= game.level then
+		combat = nil
+		self._auto_explore_combat = nil
+		self._auto_explore_rest_pending = nil
+		self._auto_explore_session = nil
+		return
+	end
+	if not combat then
+		combat = newAutoExploreCombat()
+		self._auto_explore_combat = combat
+	end
+
+	local visible = {}
+	if self.spotHostiles then
+		for _, hostile in ipairs(self:spotHostiles(true)) do
+			local enemy = hostile.actor
+			if enemy then
+				combat.enemies[enemy] = true
+				if not enemy.dead then
+					combat.had_enemy = true
+					combat.last_seen = game.turn
+					visible[enemy] = true
+				end
+			end
+		end
+	end
+
+	if self:attr("blind") and (combat.had_enemy or next(visible)) then combat.blind = true end
+	if not combat.had_enemy then return end
+
+	local lost_sight = false
+	local all_dead = true
+	for enemy in pairs(combat.enemies) do
+		if not enemy.dead then
+			all_dead = false
+			if not visible[enemy] then lost_sight = true end
+		end
+	end
+
+	if lost_sight and not no_stop and Config.stopAutoExploreOnLostEnemySight() and self.running and self.running.explore then
+		self._auto_explore_combat = nil
+		self._auto_explore_session = nil
+		self:runStop(_t"lost sight of enemy")
+		return
+	end
+
+	if all_dead and not next(visible) then
+		if not combat.blind then self._auto_explore_rest_pending = true end
+		self._auto_explore_combat = nil
+		self._auto_explore_session = nil
+		return
+	end
+
+	-- Give up on unresolved combat after 5 turns without hostiles
+	if not next(visible) and game.turn - (combat.last_seen or game.turn) > 50 then
+		self._auto_explore_combat = nil
+		self._auto_explore_session = nil
+	end
+end
+
+local function startAutoExploreRest(self)
+	if self.running then self:runStop(_t"resting after combat") end
+
+	local fully_rested = false
+	self:restInit(nil, nil, nil,
+		function() fully_rested = self.resting and self.resting.rested_fully end,
+		function()
+			if not fully_rested or self._auto_explore_manual then return end
+			game:onTickEnd(function()
+				if self.resting or self._auto_explore_manual or self ~= game.player then return end
+				if self.running then self:runStop() end
+				game.key:triggerVirtual("RUN_AUTO")
+			end)
+			game.tick_loopback = true
+		end)
+
+	-- Auto-rest is unattended; keep the dialog registered so Enter still stops
+	-- it, but do not draw the popup.
+	if self.resting and self.resting.dialog then
+		self.resting.dialog.__showup = nil
+		self.resting.dialog.__hidden = true
+	end
+end
+
+local super_act = _M.act
+function _M:act(...)
+	trackAutoExploreCombat(self)
+	local ret = super_act(self, ...)
+	trackAutoExploreCombat(self)
+	return ret
+end
+
+local super_runStop = _M.runStop
+function _M:runStop(...)
+	if self._auto_explore_session and self.running then
+		trackAutoExploreCombat(self, true)
+	end
+	local combat = self._auto_explore_combat
+	if combat and not combat.had_enemy then
+		self._auto_explore_combat = nil
+		self._auto_explore_session = nil
+	end
+	return super_runStop(self, ...)
+end
+
+local super_autoExplore = _M.autoExplore
+function _M:autoExplore(...)
+	local was_running = self.running and self.running.explore
+	local ret = super_autoExplore(self, ...)
+	if ret then
+		if not was_running then self._auto_explore_manual = nil end
+		self._auto_explore_session = true
+	else
+		self._auto_explore_session = nil
+	end
+	return ret
+end
+
+local super_restStep = _M.restStep
+function _M:restStep(...)
+	if self._auto_explore_rest_pending then
+		self._auto_explore_rest_pending = nil
+		if not self.resting then
+			startAutoExploreRest(self)
+			if self.resting then return true end
+		end
+	end
+	return super_restStep(self, ...)
 end
 
 return _M

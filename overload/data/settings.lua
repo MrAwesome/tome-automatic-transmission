@@ -10,3 +10,6 @@ end
 if config.settings.tome.auto_use_tweaks.debuff_fail_chance_threshold == nil then
 	config.settings.tome.auto_use_tweaks.debuff_fail_chance_threshold = 0
 end
+if config.settings.tome.auto_use_tweaks.stop_auto_explore_on_lost_enemy_sight == nil then
+	config.settings.tome.auto_use_tweaks.stop_auto_explore_on_lost_enemy_sight = true
+end

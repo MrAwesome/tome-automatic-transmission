@@ -35,10 +35,22 @@ class:bindHook('ToME:runDone', function(self, data)
       game:registerDialog(AutoUserOrderListDialog.new(game))
     end,
   }
+
+  local old_any_key = game.key.any_key
+  game.key.any_key = function(sym, ctrl, shift, alt, meta, unicode, isup, key)
+    if not isup and game.player and game.player.markAutoExploreManual then
+      game.player:markAutoExploreManual()
+    end
+    if old_any_key then return old_any_key(sym, ctrl, shift, alt, meta, unicode, isup, key) end
+  end
+end)
+
+class:bindHook("GameOptions:tabs", function(self, data)
+  data.tab("[AT]", function() self.list = { automatic_transmission = true } end)
 end)
 
 class:bindHook("GameOptions:generateList", function(self, data)
-  if data.kind ~= "gameplay" then return end
+  if not data.list.automatic_transmission then return end
 
   local Textzone = require "engine.ui.Textzone"
   local GetQuantitySlider = require "engine.dialogs.GetQuantitySlider"
@@ -53,7 +65,7 @@ Movement and other actions you perform manually are unaffected. Disable this if 
   }
   data.list[#data.list+1] = {
     zone = zone,
-    name = string.toTString"#GOLD##{bold}#[AT] Disable auto-use during speed talents#WHITE##{normal}#",
+    name = string.toTString"#GOLD##{bold}#Disable auto-use during speed talents#WHITE##{normal}#",
     status = function(item) return Config.noAutoUseDuringSpeedTalents() and "enabled" or "disabled" end,
     fct = function(item)
       Config.setNoAutoUseDuringSpeedTalents(not Config.noAutoUseDuringSpeedTalents())
@@ -68,7 +80,7 @@ Movement and other actions you perform manually are unaffected. Disable this if 
   }
   data.list[#data.list+1] = {
     zone = eq_zone,
-    name = string.toTString"#GOLD##{bold}#[AT] Skip auto-use when EQ fail chance >= threshold#WHITE##{normal}#",
+    name = string.toTString"#GOLD##{bold}#Skip auto-use when EQ fail chance >= threshold#WHITE##{normal}#",
     status = function(item) return ("%d%%"):format(Config.equilibriumFailChanceThreshold()) end,
     fct = function(item)
       game:registerDialog(GetQuantitySlider.new(_t"Equilibrium fail chance threshold", _t"From 0 to 100", Config.equilibriumFailChanceThreshold(), 0, 100, 1, function(value)
@@ -85,13 +97,28 @@ Movement and other actions you perform manually are unaffected. Disable this if 
   }
   data.list[#data.list+1] = {
     zone = debuff_zone,
-    name = string.toTString"#GOLD##{bold}#[AT] Skip auto-use when debuff fail chance >= threshold#WHITE##{normal}#",
+    name = string.toTString"#GOLD##{bold}#Skip auto-use when debuff fail chance >= threshold#WHITE##{normal}#",
     status = function(item) return ("%d%%"):format(Config.debuffFailChanceThreshold()) end,
     fct = function(item)
       game:registerDialog(GetQuantitySlider.new(_t"Debuff fail chance threshold", _t"From 0 to 100", Config.debuffFailChanceThreshold(), 0, 100, 1, function(value)
         Config.setDebuffFailChanceThreshold(value)
         self.c_list:drawItem(item)
       end))
+    end,
+  }
+
+  local sight_zone = Textzone.new{
+    width = self.c_desc.w,
+    height = self.c_desc.h,
+    text = string.toTString [[When enabled, auto-explore stops if an enemy seen during combat is still alive but no longer visible. This covers enemies that flee, turn invisible, or become stealthed. Blindness also stops auto-explore while a tracked enemy is alive.]]
+  }
+  data.list[#data.list+1] = {
+    zone = sight_zone,
+    name = string.toTString"#GOLD##{bold}#Stop auto-explore if enemy leaves sight#WHITE##{normal}#",
+    status = function(item) return Config.stopAutoExploreOnLostEnemySight() and "enabled" or "disabled" end,
+    fct = function(item)
+      Config.setStopAutoExploreOnLostEnemySight(not Config.stopAutoExploreOnLostEnemySight())
+      self.c_list:drawItem(item)
     end,
   }
 end)

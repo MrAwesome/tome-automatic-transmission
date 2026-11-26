@@ -43,11 +43,26 @@ See `docs/config-schema.md`.
 
 | Scope | Storage | When |
 |-------|---------|------|
-| Per-character active rules | `game.player.talents_auto_config[tid]` | In-memory, saved to character file |
-| Cross-character defaults | `config.settings.tome.auto_use_tweaks.talent_prefs[tid]` | `game:saveSettings()` on every change |
-| Global addon options | `config.settings.tome.auto_use_tweaks` | `game:saveSettings()` on every change (Game Options → Gameplay) |
+| Per-character active rules | `game.player.talents_auto_config[key]` | In-memory, saved to character file |
+| Cross-character defaults | `config.settings.tome.auto_use_tweaks.talent_prefs[key]` | `game:saveSettings()` on every change |
+| Global addon options | `config.settings.tome.auto_use_tweaks` | `game:saveSettings()` on every change (Game Options → [AT] tab) |
 
 `Config.set()` writes to both. `Config.get()` merges: player config > global prefs > hard defaults.
+
+`Prefs` also reads the persisted pref file directly on first use and merges existing
+entries before every save. ToME's boot module can replace `config.settings.tome`
+when updating old settings (`upgrades.v1_0_5`), and an empty in-memory table must
+not erase cross-character prefs.
+
+Normal talents use their talent ID as `key`. Object-use talents (`T_ACTIVATE_OBJECT_N`)
+use a stable `object:<uid>` key because those IDs are reassigned as inventory changes.
+Cross-character item prefs use a power key instead, so different tiers, prefixes, and
+rare names of the same item power share defaults:
+
+- `inscription:<talent>` for inscriptions/runes
+- `talent:<talent>` for items granting a real talent
+- `power:<type>/<subtype>:<keywords>` for `use_power` items (e.g. `power:charm/torque:mindblast`)
+- `item:<name>` fallback when no power identity is available
 
 ## Key Design Decisions
 

@@ -26,7 +26,10 @@ then checks each enabled talent's rules. Cross-character defaults in `config.set
 ## Key conventions
 
 - `talents_auto[tid]` = boolean enabled flag only (vanilla-compatible `isTalentAuto`)
-- `talents_auto_config[tid]` = full rule table (see `docs/config-schema.md` for fields)
+- `talents_auto_config[key]` = full rule table (see `docs/config-schema.md` for fields).
+  Normal talents key by talent ID; usable items key by a stable per-object key because
+  `T_ACTIVATE_OBJECT_N` IDs get reassigned as inventory changes. Cross-character item
+  prefs key by power identity (`inscription:*`, `talent:*`, `power:*`, or `item:*` fallback).
 - `evaluate()` returns `true/false` — caller handles `preUseTalent`, cooldowns, sustained toggles
 - `AutoUseOptions:init(item)` takes `{name=tid, display_name=...}`, NOT `(player, tid)`
 - "When safe" = no enemies visible + not blind + not `in_combat`

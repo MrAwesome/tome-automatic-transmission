@@ -2,7 +2,7 @@ long_name = "Automatic Transmission"
 short_name = "automatic_transmission"
 for_module = "tome"
 version = {1,7,6}
-addon_version = {1,1,1}
+addon_version = {1,1,4}
 weight = 100
 author = { "Gleesus", "admin@gleesus.net" }
 homepage = "https://github.com/MrAwesome/tome-automatic-transmission"
@@ -17,6 +17,9 @@ Features:
 * Precise range and HP thresholds
 * Support for ranges over 10
 * Rest will wait for cooldown on auto-use talents too (in any case where it wouldn't cause a loop)
+* Auto-explore can stop when a living enemy leaves sight (enabled by default)
+* Rest fully before continuing auto-explore after combat (in auto-accept mode)
+* Addon-wide gameplay options live in the [AT] Game Options tab
 * Talent priority list you can edit live
 
 Per-talent rules (right-click a talent to configure):

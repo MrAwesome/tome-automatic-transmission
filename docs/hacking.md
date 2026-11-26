@@ -45,8 +45,15 @@ Format is Lua code written to the settings file:
 ```lua
 tome.auto_use_tweaks.talent_prefs = {
   ["T_SHOOT"] = { trigger = "auto", enemy_presence = "require", range = "not_adjacent" },
+  ["power:charm/torque:mindblast"] = { enemy_presence = "require", range = "talent_max" },
+  ["inscription:INFUSION:_HEALING"] = { hp = {op="<", pct=60} },
 }
 ```
+
+Item prefs use power identity, not item name: inscriptions use `inscription:*`,
+talent-granting items use `talent:*`, and `use_power` charms use the power ego's
+keywords (`power:<type>/<subtype>:<keywords>`). Per-character config remains
+per item object, so individual items can still override these defaults.
 
 To reset a talent's global pref: `Prefs.set(tid, nil)`.
 To reset all: clear `config.settings.tome.auto_use_tweaks.talent_prefs`.

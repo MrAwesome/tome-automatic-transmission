@@ -33,7 +33,7 @@ end
 
 function _M:init(item)
 	local talent_id = item.name
-	local display_name = item.display_name or talent_id
+	local display_name = tostring(item.display_name or talent_id)
 	self.talent_id = talent_id
 	self.cfg = Config.copy(Config.get(game.player, talent_id))
 

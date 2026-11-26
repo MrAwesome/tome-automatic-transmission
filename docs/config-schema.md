@@ -1,7 +1,11 @@
 # Config Schema
 
-Each talent has a rule table stored in `game.player.talents_auto_config[tid]`
-(or cross-character in `config.settings.tome.auto_use_tweaks.talent_prefs[tid]`).
+Each talent has a rule table stored in `game.player.talents_auto_config[key]`
+(or cross-character in `config.settings.tome.auto_use_tweaks.talent_prefs[key]`).
+For normal talents `key` is the talent ID. For usable items the per-character key
+is a stable per-object key, because object-use talent IDs are reassigned when
+inventory changes. Cross-character item prefs use the item's power identity instead,
+so different tiers/prefixes/rare names of the same power share defaults.
 
 ## Fields
 

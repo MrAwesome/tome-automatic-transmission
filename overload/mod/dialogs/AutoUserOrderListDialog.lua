@@ -20,21 +20,36 @@ _M.pending_notify = false
 
 function _M:init(game)
   self.talents_auto = table_copy(game.player.talents_auto or {})
-  self.talents_auto_order = game.player.talents_auto_order or {}
-  if game.player.talents_auto_ordering_off == nil then game.player.talents_auto_ordering_off = false end
-
-  local talents_auto_order_new = {}
-  local talents_auto_temp = self.talents_auto
-  for index, talent in ipairs(self.talents_auto_order) do
-    if talents_auto_temp[talent] ~= nil then
-      table.insert(talents_auto_order_new, talent)
-      talents_auto_temp[talent] = nil
+  self.bind_for_key = {}
+  local new_keys = {}
+  for bind_id in pairs(self.talents_auto) do
+    local key = Config.key(game.player, bind_id)
+    if self.bind_for_key[key] == nil then
+      self.bind_for_key[key] = bind_id
+      new_keys[#new_keys + 1] = key
     end
   end
-  for k,v in pairs(talents_auto_temp) do
-    table.insert(talents_auto_order_new, k)
+
+  local talents_auto_order_new = {}
+  local seen = {}
+  for _, entry in ipairs(game.player.talents_auto_order or {}) do
+    local key = entry
+    if self.bind_for_key[key] == nil then
+      key = Config.key(game.player, entry)
+    end
+    if self.bind_for_key[key] and not seen[key] then
+      table.insert(talents_auto_order_new, key)
+      seen[key] = true
+    end
+  end
+  for _, key in ipairs(new_keys) do
+    if not seen[key] then
+      table.insert(talents_auto_order_new, key)
+      seen[key] = true
+    end
   end
   self.talents_auto_order = talents_auto_order_new
+  if game.player.talents_auto_ordering_off == nil then game.player.talents_auto_ordering_off = false end
 
   Dialog.init(self, 'Auto-use Talent Ordering', math.max(800, game.w*0.8), math.max(600, game.h*0.8))
 
@@ -119,13 +134,15 @@ end
 
 function _M:generateList()
   local list = {}
-  for index, talent_id in ipairs(self.talents_auto_order) do
+  for index, key in ipairs(self.talents_auto_order) do
+    local talent_id = self.bind_for_key[key]
     local talent = game.player.talents_def[talent_id]
     local cfg = Config.get(game.player, talent_id)
     local entry = {
       idx = index,
       display_name = talent and game.player:getTalentDisplayName(talent) or talent_id,
       name = talent_id,
+      key = key,
       rules = Summary.describe(cfg),
       range = talent and game.player:getTalentRange(talent) or 1,
       cooldown = talent and game.player:getTalentCooldown(talent) or "?",
