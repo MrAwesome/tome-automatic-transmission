@@ -17,9 +17,8 @@ Features:
 * Precise range and HP thresholds
 * Support for ranges over 10
 * Rest will wait for cooldown on auto-use talents too (in any case where it wouldn't cause a loop)
-* Auto-explore can stop when a living enemy leaves sight (enabled by default)
+* Auto-explore can stop when an enemy leaves sight (enabled by default)
 * Rest fully before continuing auto-explore after combat (in auto-accept mode)
-* Addon-wide gameplay options live in the [AT] Game Options tab
 * Talent priority list you can edit live
 
 Per-talent rules (right-click a talent to configure):
