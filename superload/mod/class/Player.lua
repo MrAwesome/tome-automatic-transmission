@@ -2,11 +2,23 @@ local _M = loadPrevious(...)
 
 local Config = require "mod.auto_use.config"
 local Evaluate = require "mod.auto_use.evaluate"
+local Shadows = require "mod.auto_use.shadows"
 
 local left_click_trigger = false
 local lc_target = nil
 local talents_ran_check = false
 local trackAutoExploreCombat
+
+--- Run fn with the temporary reactionToward override enabled. The flag is
+--- always restored, including when fn raises an error.
+local function withIgnoredDoomedShadows(self, enabled, fn, ...)
+	if not enabled or self._at_ignore_doomed_shadows then return fn(...) end
+	self._at_ignore_doomed_shadows = true
+	local ok, a, b = pcall(fn, ...)
+	self._at_ignore_doomed_shadows = nil
+	if not ok then error(a, 0) end
+	return a, b
+end
 
 function _M:markAutoExploreManual()
 	if not self._auto_explore_session and not self._auto_explore_combat and not self._auto_explore_rest_pending then return end
@@ -209,21 +221,36 @@ end
 --- wait for their cooldowns like non-auto talents.
 local super_restCheck = _M.restCheck
 function _M:restCheck(...)
-	local hidden = {}
-	for tid, _ in pairs(self.talents_auto or {}) do
-		local cfg = Config.get(self, tid)
-		if Config.hasMeaningfulConstraints(cfg) or Config.hpConditionBlocksRest(self, cfg) then
-			hidden[tid] = true
+	-- Ignored Doomed shadows must not interrupt manual rest or the automatic
+	-- rest that follows auto-explore combat.
+	local function check(...)
+		local hidden = {}
+		for tid, _ in pairs(self.talents_auto or {}) do
+			local cfg = Config.get(self, tid)
+			if Config.hasMeaningfulConstraints(cfg) or Config.hpConditionBlocksRest(self, cfg) then
+				hidden[tid] = true
+			end
 		end
+		for tid, _ in pairs(hidden) do
+			self.talents_auto[tid] = nil
+		end
+		local ok, msg = super_restCheck(self, ...)
+		for tid, _ in pairs(hidden) do
+			self.talents_auto[tid] = true
+		end
+		return ok, msg
 	end
-	for tid, _ in pairs(hidden) do
-		self.talents_auto[tid] = nil
-	end
-	local ok, msg = super_restCheck(self, ...)
-	for tid, _ in pairs(hidden) do
-		self.talents_auto[tid] = true
-	end
-	return ok, msg
+	return withIgnoredDoomedShadows(self, Config.ignoreDoomedShadowsAutoExplore(), check, ...)
+end
+
+--- Only apply the shadow override to auto-explore, not to manual directional
+--- running (Shift+move), which should keep stopping on any hostile.
+local super_runCheck = _M.runCheck
+function _M:runCheck(...)
+	local enabled = Config.ignoreDoomedShadowsAutoExplore()
+		and self.running and self.running.explore
+	local function check(...) return super_runCheck(self, ...) end
+	return withIgnoredDoomedShadows(self, enabled, check, ...)
 end
 
 local function newAutoExploreCombat()
@@ -248,16 +275,30 @@ trackAutoExploreCombat = function(self, no_stop)
 		self._auto_explore_combat = combat
 	end
 
+	local ignore_shadows = Config.ignoreDoomedShadowsAutoExplore()
+
+	-- A shadow that was aggressive and has since lost its target should not
+	-- cause a false "lost sight" stop.
+	if ignore_shadows then
+		for enemy in pairs(combat.enemies) do
+			if Shadows.isIgnorable(self, enemy) then combat.enemies[enemy] = nil end
+		end
+	end
+
 	local visible = {}
 	if self.spotHostiles then
 		for _, hostile in ipairs(self:spotHostiles(true)) do
 			local enemy = hostile.actor
 			if enemy then
-				combat.enemies[enemy] = true
-				if not enemy.dead then
-					combat.had_enemy = true
-					combat.last_seen = game.turn
-					visible[enemy] = true
+				if ignore_shadows and Shadows.isIgnorable(self, enemy) then
+					combat.enemies[enemy] = nil
+				else
+					combat.enemies[enemy] = true
+					if not enemy.dead then
+						combat.had_enemy = true
+						combat.last_seen = game.turn
+						visible[enemy] = true
+					end
 				end
 			end
 		end

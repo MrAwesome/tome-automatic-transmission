@@ -4,6 +4,9 @@ local GLOBAL_SETTINGS_KEY = "no_auto_use_during_speed_talents"
 local EQUILIBRIUM_FAIL_CHANCE_KEY = "equilibrium_fail_chance_threshold"
 local DEBUFF_FAIL_CHANCE_KEY = "debuff_fail_chance_threshold"
 local AUTO_EXPLORE_LOST_SIGHT_KEY = "stop_auto_explore_on_lost_enemy_sight"
+local IGNORE_DOOMED_SHADOWS_AUTO_EXPLORE_KEY = "ignore_doomed_shadows_auto_explore"
+local IGNORE_DOOMED_SHADOWS_AUTO_USE_KEY = "ignore_doomed_shadows_auto_use"
+local IGNORE_DOOMED_SHADOWS_TARGETING_KEY = "ignore_doomed_shadows_targeting"
 
 _M.defaults = {
 	enabled = true,
@@ -108,6 +111,56 @@ function _M.setStopAutoExploreOnLostEnemySight(enabled)
 		game:saveSettings("tome.auto_use_tweaks." .. AUTO_EXPLORE_LOST_SIGHT_KEY,
 			("tome.auto_use_tweaks.%s = %s\n"):format(AUTO_EXPLORE_LOST_SIGHT_KEY, tostring(value)))
 	end
+end
+
+local function settingEnabled(key, default)
+	local settings = config and config.settings and config.settings.tome and config.settings.tome.auto_use_tweaks
+	if not settings or settings[key] == nil then return default end
+	return settings[key] and true or false
+end
+
+local function saveSetting(key, value)
+	if not config then return end
+	config.settings = config.settings or {}
+	config.settings.tome = config.settings.tome or {}
+	config.settings.tome.auto_use_tweaks = config.settings.tome.auto_use_tweaks or {}
+	config.settings.tome.auto_use_tweaks[key] = value
+
+	if game then
+		local saved = config.settings.tome.auto_use_tweaks[key]
+		game:saveSettings("tome.auto_use_tweaks." .. key,
+			("tome.auto_use_tweaks.%s = %s\n"):format(key, tostring(saved)))
+	end
+end
+
+--- Ignore enemy Doomed shadows with no current AI target in auto-explore and
+--- rest. Defaults to false.
+function _M.ignoreDoomedShadowsAutoExplore()
+	return settingEnabled(IGNORE_DOOMED_SHADOWS_AUTO_EXPLORE_KEY, false)
+end
+
+function _M.setIgnoreDoomedShadowsAutoExplore(enabled)
+	saveSetting(IGNORE_DOOMED_SHADOWS_AUTO_EXPLORE_KEY, enabled and true or false)
+end
+
+--- Ignore enemy Doomed shadows with no current AI target in auto-use enemy
+--- detection. Defaults to false.
+function _M.ignoreDoomedShadowsAutoUse()
+	return settingEnabled(IGNORE_DOOMED_SHADOWS_AUTO_USE_KEY, false)
+end
+
+function _M.setIgnoreDoomedShadowsAutoUse(enabled)
+	saveSetting(IGNORE_DOOMED_SHADOWS_AUTO_USE_KEY, enabled and true or false)
+end
+
+--- Prefer regular hostiles over enemy Doomed shadows with no current AI target
+--- in target selection. Defaults to false.
+function _M.ignoreDoomedShadowsTargeting()
+	return settingEnabled(IGNORE_DOOMED_SHADOWS_TARGETING_KEY, false)
+end
+
+function _M.setIgnoreDoomedShadowsTargeting(enabled)
+	saveSetting(IGNORE_DOOMED_SHADOWS_TARGETING_KEY, enabled and true or false)
 end
 
 function _M.copy(t)

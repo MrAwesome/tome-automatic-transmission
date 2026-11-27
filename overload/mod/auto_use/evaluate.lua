@@ -1,6 +1,7 @@
 local _M = {}
 
 local Config = require "mod.auto_use.config"
+local Shadows = require "mod.auto_use.shadows"
 local fail_log_cache = setmetatable({}, {__mode="k"})
 
 local function shouldLogFailSkip(self, talent)
@@ -81,10 +82,13 @@ end
 
 function _M.buildContext(self, left_click, lc_target)
 	local spotted = {}
+	local ignore_shadows = Config.ignoreDoomedShadowsAutoUse()
 	if self.x then
 		core.fov.calc_circle(self.x, self.y, game.level.map.w, game.level.map.h, self.sight or 10, function(_, x, y) return game.level.map:opaque(x, y) end, function(_, x, y)
 			local actor = game.level.map(x, y, game.level.map.ACTOR)
-			if actor and self:reactionToward(actor) < 0 and self:canSee(actor) and game.level.map.seens(x, y) then
+			if actor and self:reactionToward(actor) < 0 and self:canSee(actor) and game.level.map.seens(x, y)
+				and not (ignore_shadows and Shadows.isIgnorable(self, actor))
+			then
 				spotted[#spotted + 1] = {x=x, y=y, actor=actor}
 			end
 		end, nil)

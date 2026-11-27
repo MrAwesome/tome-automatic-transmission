@@ -3,6 +3,18 @@ local _M = loadPrevious(...)
 local Dialog = require "engine.ui.Dialog"
 local Config = require "mod.auto_use.config"
 local Summary = require "mod.auto_use.summary"
+local Shadows = require "mod.auto_use.shadows"
+
+--- While the flag is set (only during auto-explore and rest checks), enemy
+--- Doomed shadows with no current AI target are treated as neutral so the
+--- vanilla spotHostiles logic does not see them as hostiles.
+local super_reactionToward = _M.reactionToward
+function _M:reactionToward(target, no_reflection)
+	if self._at_ignore_doomed_shadows and Shadows.isIgnorable(self, target) then
+		return 0
+	end
+	return super_reactionToward(self, target, no_reflection)
+end
 
 function _M:checkSetTalentAuto(tid, v, cfg)
 	local inventory = false

@@ -34,6 +34,9 @@ Change them from the game menu: **Game Options → Gameplay**.
 | `no_auto_use_during_speed_talents` | boolean | `true` | Refuse auto-use during speed talents/effects that any non-movement action would cancel (movement infusion, Lightning Speed, Step Up, Escape, Hunter). Detection uses the `wild_speed`, `lightning_speed`, and `step_up` temporary values set by those effects. |
 | `equilibrium_fail_chance_threshold` | integer (0-100) | `0` | Skip auto-use for talents subject to equilibrium failure when current failure chance is greater than zero and at least this percentage. `0` skips whenever there is any chance of failure; `100` skips only guaranteed failures. |
 | `debuff_fail_chance_threshold` | integer (0-100) | `0` | Skip auto-use when combined debuff failure chance is greater than zero and at least this percentage. Combines applicable `talent_fail_chance`, `spell_failure`, `nature_failure`, and `mind_failure` checks; equilibrium is separate. |
+| `ignore_doomed_shadows_auto_explore` | boolean | `false` | Auto-explore and rest ignore enemy Doomed shadows with no current AI target. |
+| `ignore_doomed_shadows_auto_use` | boolean | `false` | Auto-use enemy detection ignores enemy Doomed shadows with no current AI target. |
+| `ignore_doomed_shadows_targeting` | boolean | `false` | Target selection prefers regular hostiles over enemy Doomed shadows with no current AI target. |
 
 ## Semantics
 
@@ -45,6 +48,7 @@ Change them from the game menu: **Game Options → Gameplay**.
 - **`sustained = "on_when_safe"`** — activates sustain when safe, won't sustain otherwise
 - **`sustained = "off_when_enemies"`** — deactivates sustain when enemies appear
 - **`sustained = "off_when_enemies_on_when_safe"`** — activates sustain when safe, deactivates it when enemies appear (combines both options above)
+- **Ignored Doomed shadows** — an enemy Doomed shadow (`is_doomed_shadow`) counts as "docile" when it has no current AI actor target (`ai_target.actor`) and no active `shadow_wall`; location/wandering targets do not count. Shadows owned by the player (`summoner == player`) are never ignored. The three `ignore_doomed_shadows_*` options are independent; auto-use only affects enemy-list rules and leaves `self.in_combat` / "when safe" checks unchanged, and target selection falls back to a shadow when no regular hostile is valid.
 
 ## Examples
 

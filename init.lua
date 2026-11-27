@@ -2,7 +2,7 @@ long_name = "Automatic Transmission"
 short_name = "automatic_transmission"
 for_module = "tome"
 version = {1,7,6}
-addon_version = {1,1,4}
+addon_version = {1,1,6}
 weight = 100
 author = { "Gleesus", "admin@gleesus.net" }
 homepage = "https://github.com/MrAwesome/tome-automatic-transmission"
@@ -17,8 +17,9 @@ Features:
 * Precise range and HP thresholds
 * Support for ranges over 10
 * Rest will wait for cooldown on auto-use talents too (in any case where it wouldn't cause a loop)
-* Auto-explore can stop when an enemy leaves sight (enabled by default)
-* Rest fully before continuing auto-explore after combat (in auto-accept mode)
+* Auto-explore can stop when an enemy leaves sight
+* Rest fully before continuing auto-explore after combat
+* Optional ignoring of enemy Doomed shadows that are not pursuing a target
 * Talent priority list you can edit live
 
 Per-talent rules (right-click a talent to configure):
@@ -40,8 +41,9 @@ Default hotkeys:
 
 Adds game options:
 * "No auto-use during speed talents" - enabled by default, prevents auto-use during movement infusions, Lightning Speed, Step Up, Escape, etc.
-* "Skip auto-use when EQ fail chance >= threshold" - threshold from 0-100%, defaults to 0% (skip whenever any failure chance exists).
-* "Skip auto-use when debuff fail chance >= threshold" - threshold from 0-100%, defaults to 0% (skip whenever any applicable debuff failure chance exists).
+* "Skip auto-use when EQ fail chance >= threshold" - threshold from 0-100%, defaults to 0% (skip whenever any failure chance exists)
+* "Skip auto-use when debuff fail chance >= threshold" - threshold from 0-100%, defaults to 0% (skip whenever any applicable debuff failure chance exists)
+* "Ignore docile shadows" toggles for auto-explore/rest, auto-use, and targeting - all disabled by default
 
 Based originally on this very sweet addon:
 https://te4.org/games/addons/tome/auto_use_tweaks

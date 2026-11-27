@@ -121,6 +121,51 @@ Movement and other actions you perform manually are unaffected. Disable this if 
       self.c_list:drawItem(item)
     end,
   }
+
+  local shadow_explore_zone = Textzone.new{
+    width = self.c_desc.w,
+    height = self.c_desc.h,
+    text = string.toTString [[When enabled, auto-explore and rest ignore enemy Doomed shadows that are not currently pursuing a target. A shadow that targets you or an ally, or that is body-blocking with Shadow Wall, counts as hostile again immediately. Your own Doomed shadows are never ignored.]]
+  }
+  data.list[#data.list+1] = {
+    zone = shadow_explore_zone,
+    name = string.toTString"#GOLD##{bold}#Ignore docile shadows in auto-explore#WHITE##{normal}#",
+    status = function(item) return Config.ignoreDoomedShadowsAutoExplore() and "enabled" or "disabled" end,
+    fct = function(item)
+      Config.setIgnoreDoomedShadowsAutoExplore(not Config.ignoreDoomedShadowsAutoExplore())
+      self.c_list:drawItem(item)
+    end,
+  }
+
+  local shadow_auto_use_zone = Textzone.new{
+    width = self.c_desc.w,
+    height = self.c_desc.h,
+    text = string.toTString [[When enabled, auto-use enemy detection ignores enemy Doomed shadows that are not currently pursuing a target. Only enemy-list rules are affected: combat state and "when safe" checks still use the normal game state. Your own Doomed shadows are never ignored.]]
+  }
+  data.list[#data.list+1] = {
+    zone = shadow_auto_use_zone,
+    name = string.toTString"#GOLD##{bold}#Ignore docile shadows in auto-use#WHITE##{normal}#",
+    status = function(item) return Config.ignoreDoomedShadowsAutoUse() and "enabled" or "disabled" end,
+    fct = function(item)
+      Config.setIgnoreDoomedShadowsAutoUse(not Config.ignoreDoomedShadowsAutoUse())
+      self.c_list:drawItem(item)
+    end,
+  }
+
+  local shadow_targeting_zone = Textzone.new{
+    width = self.c_desc.w,
+    height = self.c_desc.h,
+    text = string.toTString [[When enabled, target selection prefers any regular hostile over an enemy Doomed shadow that is not currently pursuing a target. Shadows are still selected when they are the only valid targets. Your own Doomed shadows are never ignored.]]
+  }
+  data.list[#data.list+1] = {
+    zone = shadow_targeting_zone,
+    name = string.toTString"#GOLD##{bold}#Ignore docile shadows when targeting#WHITE##{normal}#",
+    status = function(item) return Config.ignoreDoomedShadowsTargeting() and "enabled" or "disabled" end,
+    fct = function(item)
+      Config.setIgnoreDoomedShadowsTargeting(not Config.ignoreDoomedShadowsTargeting())
+      self.c_list:drawItem(item)
+    end,
+  }
 end)
 
 class:bindHook("ToME:run", function(self, data)

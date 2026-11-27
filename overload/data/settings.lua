@@ -13,3 +13,12 @@ end
 if config.settings.tome.auto_use_tweaks.stop_auto_explore_on_lost_enemy_sight == nil then
 	config.settings.tome.auto_use_tweaks.stop_auto_explore_on_lost_enemy_sight = true
 end
+if config.settings.tome.auto_use_tweaks.ignore_doomed_shadows_auto_explore == nil then
+	config.settings.tome.auto_use_tweaks.ignore_doomed_shadows_auto_explore = false
+end
+if config.settings.tome.auto_use_tweaks.ignore_doomed_shadows_auto_use == nil then
+	config.settings.tome.auto_use_tweaks.ignore_doomed_shadows_auto_use = false
+end
+if config.settings.tome.auto_use_tweaks.ignore_doomed_shadows_targeting == nil then
+	config.settings.tome.auto_use_tweaks.ignore_doomed_shadows_targeting = false
+end
