@@ -17,22 +17,22 @@ function _M.describe(cfg)
 
 	if cfg.enemy_presence == "require" then
 		if cfg.range == "melee" then parts[#parts + 1] = "adjacent enemy"
-		elseif cfg.range == "two_tiles" then parts[#parts + 1] = "enemy ≤2"
-		elseif cfg.range == "not_adjacent" then parts[#parts + 1] = "enemy ≥2"
+		elseif cfg.range == "two_tiles" then parts[#parts + 1] = "enemy <=2"
+		elseif cfg.range == "not_adjacent" then parts[#parts + 1] = "enemy >=2"
 		elseif cfg.range == "talent_max" then parts[#parts + 1] = "enemy in range"
 		else parts[#parts + 1] = "enemies" end
 	elseif cfg.enemy_presence == "forbid" then
 		parts[#parts + 1] = "safe"
 	elseif cfg.range then
 		if cfg.range == "melee" then parts[#parts + 1] = "adjacent"
-		elseif cfg.range == "two_tiles" then parts[#parts + 1] = "≤2 tiles"
-		elseif cfg.range == "not_adjacent" then parts[#parts + 1] = "≥2 tiles"
+		elseif cfg.range == "two_tiles" then parts[#parts + 1] = "<=2 tiles"
+		elseif cfg.range == "not_adjacent" then parts[#parts + 1] = ">=2 tiles"
 		elseif cfg.range == "talent_max" then parts[#parts + 1] = "in talent range" end
 	end
 
 	if cfg.distance then
-		if cfg.distance.min then parts[#parts + 1] = ("dist≥%d"):format(cfg.distance.min) end
-		if cfg.distance.max then parts[#parts + 1] = ("dist≤%d"):format(cfg.distance.max) end
+		if cfg.distance.min then parts[#parts + 1] = ("dist>=%d"):format(cfg.distance.min) end
+		if cfg.distance.max then parts[#parts + 1] = ("dist<=%d"):format(cfg.distance.max) end
 	end
 
 	if cfg.hp_custom then
