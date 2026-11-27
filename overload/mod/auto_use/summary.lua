@@ -15,6 +15,9 @@ function _M.describe(cfg)
 	if cfg.resting == true then parts[#parts + 1] = "resting"
 	elseif cfg.resting == false then parts[#parts + 1] = "not resting" end
 
+	if cfg.in_combat == true then parts[#parts + 1] = "in combat"
+	elseif cfg.in_combat == false then parts[#parts + 1] = "not in combat" end
+
 	if cfg.enemy_presence == "require" then
 		if cfg.range == "melee" then parts[#parts + 1] = "adjacent enemy"
 		elseif cfg.range == "two_tiles" then parts[#parts + 1] = "enemy <=2"

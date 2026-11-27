@@ -201,6 +201,9 @@ function _M.evaluate(self, cfg, ctx, talent, talent_range)
 	if cfg.resting == true and not self.resting then return false end
 	if cfg.resting == false and self.resting then return false end
 
+	if cfg.in_combat == true and not self.in_combat then return false end
+	if cfg.in_combat == false and self.in_combat then return false end
+
 	if cfg.enemy_presence == "require" and #ctx.spotted == 0 then return false end
 	if cfg.enemy_presence == "forbid" and not _M.isSafe(self, ctx) then return false end
 

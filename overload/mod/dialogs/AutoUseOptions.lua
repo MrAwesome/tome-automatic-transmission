@@ -211,6 +211,17 @@ function _M:generateList()
 			self:refresh(item)
 		end)
 
+	add("Combat", "Restrict firing based on combat state.\n\n#WHITE#Ignore = no check. In combat = only fire when in combat. Not in combat = only fire when out of combat.",
+		function()
+			if cfg.in_combat == true then return "in combat"
+			elseif cfg.in_combat == false then return "not in combat"
+			else return "ignore" end
+		end,
+		function(item)
+			cfg.in_combat = cycle3(cfg.in_combat, {true, false})
+			self:refresh(item)
+		end)
+
 	add("Sustained", "For sustained talents: turn on when safe, turn off when enemies appear, or both (on when safe, off when enemies).",
 		function()
 			if cfg.sustained == "on_when_safe" then return "on when safe"

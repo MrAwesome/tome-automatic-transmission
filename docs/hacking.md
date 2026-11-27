@@ -30,12 +30,13 @@ Rules loop over the cached context — no redundant FOV calls.
 1. `enabled` flag
 2. `trigger` (auto vs left-click)
 3. `resting` state
-4. `enemy_presence` (require/forbid)
-5. `hp` threshold
-6. `effects` filter
-7. `enemy_rank_max` filter
-8. `sustained` mode (return early for sustain toggles)
-9. `range` + `distance` checks against each spotted foe
+4. `in_combat` state
+5. `enemy_presence` (require/forbid)
+6. `hp` threshold
+7. `effects` filter
+8. `enemy_rank_max` filter
+9. `sustained` mode (return early for sustain toggles)
+10. `range` + `distance` checks against each spotted foe
 
 ## Cross-character prefs
 

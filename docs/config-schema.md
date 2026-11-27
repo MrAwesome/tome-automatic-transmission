@@ -21,6 +21,7 @@ so different tiers/prefixes/rare names of the same power share defaults.
 | `distance` | `nil\|{min, max}` | `nil` | Euclidean (rounded) distance band to any foe |
 | `range` | `nil\|"talent_max"\|"not_adjacent"\|"two_tiles"\|"melee"` | `nil` | Range mode (uses `core.fov.distance`) |
 | `resting` | `nil\|true\|false` | `nil` | Resting state filter |
+| `in_combat` | `nil\|true\|false` | `nil` | Combat state filter (`self.in_combat`) |
 | `sustained` | `nil\|"on_when_safe"\|"off_when_enemies"\|"off_when_enemies_on_when_safe"` | `nil` | Sustained behavior |
 
 ## Global Options
@@ -38,6 +39,7 @@ Change them from the game menu: **Game Options → Gameplay**.
 
 - **`trigger = "left_click"`** — talent only fires when player left-clicked a hostile target this tick
 - **`enemy_presence = "forbid"`** — requires no enemies visible, not blind, and not `in_combat`
+- **`in_combat = true|false`** — requires `self.in_combat` to match; independent of `enemy_presence`
 - **`range = "not_adjacent"`** — enemy must be ≥2 tiles AND within talent range
 - **`distance`** — used alongside `range` for fine-grained Euclidean band
 - **`sustained = "on_when_safe"`** — activates sustain when safe, won't sustain otherwise
