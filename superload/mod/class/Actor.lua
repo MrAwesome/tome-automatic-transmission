@@ -24,7 +24,6 @@ function _M:checkSetTalentAuto(tid, v, cfg)
 		local resolved = cfg or Config.get(self, tid)
 		local doit = function()
 			Config.enable(self, tid, resolved)
-			Dialog:simplePopup("Automatic use enabled", display_name.." will auto-use when:\n"..Summary.describe(resolved))
 		end
 
 		local list = {}
