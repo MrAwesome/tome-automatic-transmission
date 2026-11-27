@@ -129,7 +129,7 @@ Movement and other actions you perform manually are unaffected. Disable this if 
   }
   data.list[#data.list+1] = {
     zone = shadow_explore_zone,
-    name = string.toTString"#GOLD##{bold}#Ignore docile shadows in auto-explore#WHITE##{normal}#",
+    name = string.toTString"#GOLD##{bold}#Ignore docile shadows in auto-explore/rest#WHITE##{normal}#",
     status = function(item) return Config.ignoreDoomedShadowsAutoExplore() and "enabled" or "disabled" end,
     fct = function(item)
       Config.setIgnoreDoomedShadowsAutoExplore(not Config.ignoreDoomedShadowsAutoExplore())
