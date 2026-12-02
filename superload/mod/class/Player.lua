@@ -89,7 +89,7 @@ function _M:automaticTalents()
 		if not t then
 			self.talents_auto[bind_id] = nil
 		else
-			range = range or math.max(self:getTalentRange(t), self:getTalentRadius(t))
+			range = range or Evaluate.talentReach(self, t)
 			local cfg = Config.get(self, bind_id)
 
 			if Evaluate.evaluate(self, cfg, ctx, t, range) then
@@ -189,7 +189,7 @@ function _M:automaticTalents()
 		if left_click_trigger and use.ftarget then
 			local click_t = self.talents_def[use.tid]
 			if click_t then
-				local click_range = math.max(self:getTalentRange(click_t), self:getTalentRadius(click_t))
+				local click_range = Evaluate.talentReach(self, click_t)
 				if core.fov.distance(self.x, self.y, use.ftarget.x, use.ftarget.y) <= click_range
 					and not Evaluate.skipForFailureChance(self, click_t)
 				then

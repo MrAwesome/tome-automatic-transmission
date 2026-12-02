@@ -1,6 +1,7 @@
 local _M = {}
 
 local Config = require "mod.auto_use.config"
+local Ranks = require "mod.auto_use.ranks"
 local Shadows = require "mod.auto_use.shadows"
 local fail_log_cache = setmetatable({}, {__mode="k"})
 
@@ -63,11 +64,55 @@ local function effectMatches(cfg, ctx)
 	return true
 end
 
+local function rankRulesMatch(ctx, cfg)
+	for _, rule in ipairs(cfg.enemy_rank_rules or {}) do
+		if not Ranks.matches(ctx, rule) then return false end
+	end
+	if cfg.enemy_rank_max and #ctx.spotted > 0 then
+		for _, foe in ipairs(ctx.spotted) do
+			if (foe.actor.rank or 1) > cfg.enemy_rank_max then return false end
+		end
+	end
+	return true
+end
+
 local function foeMatchesDistance(self, foe, distance)
 	local d = core.fov.distance(self.x, self.y, foe.x, foe.y)
 	if distance.min and d < distance.min then return false end
 	if distance.max and d > distance.max then return false end
 	return true
+end
+
+--- Effective reach for a talent, including its AoE radius where the targeting
+--- geometry allows it. getTalentRadius() evaluates radius functions live, so
+--- talent-point/stat scaling is reflected without caching anything.
+---
+--- Ball AoEs can hit (range + radius) away: the player only needs to target a
+--- grid within range, and the explosion reaches the rest. Balls without a
+--- target range are self-centred, so their radius is the whole reach. Cones
+--- are drawn from the caster with length = radius, while beams/bolts/hits use
+--- range alone.
+function _M.talentReach(self, t)
+	if not t then return 1 end
+
+	local range = self:getTalentRange(t)
+	local radius = self:getTalentRadius(t)
+
+	local ok, tg = pcall(self.getTalentTarget, self, t)
+	if ok and type(tg) == "table" and type(tg.type) == "string" then
+		local tg_range = tonumber(tg.range)
+		local tg_radius = tonumber(tg.radius) or radius
+		if tg.type:find("ball", 1, true) then
+			return tg_range and (tg_range + tg_radius) or tg_radius
+		elseif tg.type:find("cone", 1, true) then
+			return tg_radius > 0 and tg_radius or (tg_range or range)
+		else
+			return tg_range or range
+		end
+	end
+
+	-- No usable target table: keep the old conservative estimate.
+	return math.max(range, radius)
 end
 
 local function foeMatchesRange(self, foe, range_mode, talent_range)
@@ -106,8 +151,13 @@ function _M.buildContext(self, left_click, lc_target)
 	end
 
 	local max_rank = 0
+	local counts = {any=0, normal=0, elite=0, rare=0, unique=0, boss=0, elite_boss=0}
 	for _, foe in pairs(spotted) do
-		if foe.actor.rank > max_rank then max_rank = foe.actor.rank end
+		local rank = foe.actor.rank or 1
+		if rank > max_rank then max_rank = rank end
+		for _, tier in ipairs(Ranks.tiers) do
+			if rank >= tier.min_rank then counts[tier.id] = counts[tier.id] + 1 end
+		end
 	end
 
 	return {
@@ -118,6 +168,7 @@ function _M.buildContext(self, left_click, lc_target)
 		mental = mental,
 		magical = magical,
 		max_rank = max_rank,
+		rank_counts = counts,
 		left_click = left_click,
 		lc_target = lc_target,
 	}
@@ -214,9 +265,7 @@ function _M.evaluate(self, cfg, ctx, talent, talent_range)
 	if not hpMatches(self, cfg.hp, cfg.hp_custom) then return false end
 	if not effectMatches(cfg.effects, ctx) then return false end
 
-	if cfg.enemy_rank_max and #ctx.spotted > 0 and ctx.max_rank > cfg.enemy_rank_max then
-		return false
-	end
+	if not rankRulesMatch(ctx, cfg) then return false end
 
 	if talent.mode == "sustained" then
 		if cfg.sustained == "on_when_safe" then
@@ -253,7 +302,6 @@ function _M.evaluate(self, cfg, ctx, talent, talent_range)
 		for _, foe in pairs(ctx.spotted) do
 			if cfg.distance and not foeMatchesDistance(self, foe, cfg.distance) then
 			elseif not foeMatchesRange(self, foe, cfg.range, talent_range) then
-			elseif cfg.enemy_rank_max and foe.actor.rank > cfg.enemy_rank_max then
 			else
 				matched = true
 				break

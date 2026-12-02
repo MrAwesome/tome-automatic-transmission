@@ -5,6 +5,7 @@ local Textzone = require "engine.ui.Textzone"
 local TextzoneList = require "engine.ui.TextzoneList"
 local Separator = require 'engine.ui.Separator'
 local Config = require "mod.auto_use.config"
+local Evaluate = require "mod.auto_use.evaluate"
 local Summary = require "mod.auto_use.summary"
 
 module(..., package.seeall, class.inherit(Dialog))
@@ -144,7 +145,7 @@ function _M:generateList()
       name = talent_id,
       key = key,
       rules = Summary.describe(cfg),
-      range = talent and game.player:getTalentRange(talent) or 1,
+      range = talent and Evaluate.talentReach(game.player, talent) or 1,
       cooldown = talent and game.player:getTalentCooldown(talent) or "?",
     }
     table.insert(list, entry)

@@ -1,5 +1,7 @@
 local _M = {}
 
+local Ranks = require "mod.auto_use.ranks"
+
 local function desc(val, label)
 	if val == nil then return nil end
 	return label
@@ -52,7 +54,14 @@ function _M.describe(cfg)
 	elseif cfg.effects == "magical" then parts[#parts + 1] = "magical effect"
 	end
 
-	if cfg.enemy_rank_max then parts[#parts + 1] = ("no elite+") end
+	local rank_rules = {}
+	for _, rule in ipairs(cfg.enemy_rank_rules or {}) do
+		rank_rules[#rank_rules + 1] = Ranks.describe(rule)
+	end
+	if #rank_rules > 0 then parts[#parts + 1] = table.concat(rank_rules, " & ") end
+	if cfg.enemy_rank_max then
+		parts[#parts + 1] = ("no rank > %d"):format(cfg.enemy_rank_max)
+	end
 
 	if cfg.sustained == "on_when_safe" then parts[#parts + 1] = "activate when safe"
 	elseif cfg.sustained == "off_when_enemies" then parts[#parts + 1] = "deactivate w/ enemies"

@@ -12,6 +12,7 @@ Player-defined rules persist across characters via `config.settings`.
 overload/mod/auto_use/
   config.lua    — Schema, defaults, player/global state merge
   evaluate.lua  — Per-tick context + rule evaluation
+  ranks.lua     — Enemy rank tiers, count predicates, legacy migration
   prefs.lua     — Cross-character preference persistence
   summary.lua   — Human-readable rule descriptions
 ```
@@ -52,7 +53,8 @@ See `docs/config-schema.md`.
 `Prefs` also reads the persisted pref file directly on first use and merges existing
 entries before every save. ToME's boot module can replace `config.settings.tome`
 when updating old settings (`upgrades.v1_0_5`), and an empty in-memory table must
-not erase cross-character prefs.
+not erase cross-character prefs. List fields such as `enemy_rank_rules` are
+authoritative in memory and are never merged entry-by-entry from disk.
 
 Normal talents use their talent ID as `key`. Object-use talents (`T_ACTIVATE_OBJECT_N`)
 use a stable `object:<uid>` key because those IDs are reassigned as inventory changes.

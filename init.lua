@@ -27,7 +27,7 @@ Per-talent rules (right-click a talent to configure):
 * Enemies: require hostiles, forbid (safe only), or ignore
 * HP: fire when health is above/below a threshold
 * Debuff: require specific detrimental effect type (physical/mental/magical/any)
-* Elite filter: skip when any visible enemy is elite+
+* Enemy ranks: count conditions over all visible hostiles (e.g. 3+ rare, no elite+)
 * Range: talent_max, not_adjacent, two_tiles, or melee
 * Distance band: custom min/max to nearest enemy
 * Resting: only while resting or only while not resting

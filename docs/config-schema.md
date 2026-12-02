@@ -17,9 +17,10 @@ so different tiers/prefixes/rare names of the same power share defaults.
 | `hp` | `nil\|{op, pct}` | `nil` | HP threshold (e.g. `{op="<", pct=80}`) |
 | `hp_custom` | `nil\|{op, pct}` | `nil` | Custom HP override. Takes precedence over `hp` when set. Supports any 0-100 value. |
 | `effects` | `nil\|"physical"\|"mental"\|"magical"\|"any"` | `nil` | Detrimental effect filter |
-| `enemy_rank_max` | `nil\|number` | `nil` | Max enemy rank (2 = skip elites+) |
+| `enemy_rank_max` | `nil\|number` | `nil` | Legacy max enemy rank ceiling (2 = skip elites+). Still honored; migrated by the dialog. |
+| `enemy_rank_rules` | `nil\|{tier, op, n}[]` | `nil` | AND-ed count predicates over all visible hostiles. Tier: `any`, `normal`, `elite`, `rare`, `unique`, `boss`, `elite_boss`. Op: `>=`, `<=`, `==`. `n` is 0-20. |
 | `distance` | `nil\|{min, max}` | `nil` | Euclidean (rounded) distance band to any foe |
-| `range` | `nil\|"talent_max"\|"not_adjacent"\|"two_tiles"\|"melee"` | `nil` | Range mode (uses `core.fov.distance`) |
+| `range` | `nil\|"talent_max"\|"not_adjacent"\|"two_tiles"\|"melee"` | `nil` | Range mode (uses `core.fov.distance`). `talent_max` includes effective AoE reach (ball = range + live radius). |
 | `resting` | `nil\|true\|false` | `nil` | Resting state filter |
 | `in_combat` | `nil\|true\|false` | `nil` | Combat state filter (`self.in_combat`) |
 | `sustained` | `nil\|"on_when_safe"\|"off_when_enemies"\|"off_when_enemies_on_when_safe"` | `nil` | Sustained behavior |
@@ -43,7 +44,10 @@ Change them from the game menu: **Game Options → Gameplay**.
 - **`trigger = "left_click"`** — talent only fires when player left-clicked a hostile target this tick
 - **`enemy_presence = "forbid"`** — requires no enemies visible, not blind, and not `in_combat`
 - **`in_combat = true|false`** — requires `self.in_combat` to match; independent of `enemy_presence`
-- **`range = "not_adjacent"`** — enemy must be ≥2 tiles AND within talent range
+- **`enemy_rank_rules`** — every rule must match. Counts include all visible hostiles (`ctx.spotted`), not just enemies within talent range. Zero visible enemies means all counts are 0, so `==0` rules pass and `>=1` rules fail. Tier thresholds: `any` = rank 1+, `normal` = 2+, `elite` = 3+, `rare` = 3.2+, `unique` = 3.5+, `boss` = 4+, `elite_boss` = 5+. Rank rules decide *when* a talent fires, not which enemy is targeted.
+- **`enemy_rank_max`** — legacy ceiling, still honored when present. The rule dialog migrates it to the equivalent zero-count rule (for example `enemy_rank_max = 2` becomes `elite+ == 0`) when possible.
+- **`range = "talent_max"`** — enemy must be within the talent's effective reach. The radius is read live via `Actor:getTalentRadius()`, so talent-point/stat scaling is included. Ball AoEs use `range + radius`; self-centred balls use `radius`; cones use their cone length; beams/bolts/hits use `range`.
+- **`range = "not_adjacent"`** — enemy must be ≥2 tiles AND within effective talent reach
 - **`distance`** — used alongside `range` for fine-grained Euclidean band
 - **`sustained = "on_when_safe"`** — activates sustain when safe, won't sustain otherwise
 - **`sustained = "off_when_enemies"`** — deactivates sustain when enemies appear
@@ -69,6 +73,22 @@ cfg = {
 -- "Toggle shield on when entering town (safe)"
 cfg = {
   sustained = "on_when_safe",
+}
+
+-- "Fire only with 3+ rares visible and no uniques+"
+cfg = {
+  enemy_rank_rules = {
+    {tier = "rare", op = ">=", n = 3},
+    {tier = "unique", op = "==", n = 0},
+  },
+}
+
+-- "Any 2+ enemies, but none rare+"
+cfg = {
+  enemy_rank_rules = {
+    {tier = "any", op = ">=", n = 2},
+    {tier = "rare", op = "==", n = 0},
+  },
 }
 ```
 

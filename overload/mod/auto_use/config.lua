@@ -16,6 +16,7 @@ _M.defaults = {
 	hp_custom = nil,
 	effects = nil,
 	enemy_rank_max = nil,
+	enemy_rank_rules = nil,
 	distance = nil,
 	range = nil,
 	resting = nil,
@@ -366,6 +367,11 @@ function _M.hasMeaningfulConstraints(cfg)
 	if cfg.in_combat == true then return true end
 	if cfg.range and cfg.range ~= "none" then return true end
 	if cfg.distance then return true end
+	for _, rule in ipairs(cfg.enemy_rank_rules or {}) do
+		if (rule.op == ">=" or rule.op == "==") and (rule.n or 0) >= 1 then
+			return true
+		end
+	end
 	return false
 end
 

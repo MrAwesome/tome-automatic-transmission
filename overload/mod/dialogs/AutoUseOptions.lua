@@ -5,6 +5,7 @@ local Textzone = require "engine.ui.Textzone"
 local Separator = require "engine.ui.Separator"
 local GetQuantity = require "engine.dialogs.GetQuantity"
 local Config = require "mod.auto_use.config"
+local Ranks = require "mod.auto_use.ranks"
 
 local function getHPOperator(cfg, item, self_ref)
 	Dialog:yesnocancelPopup("HP Threshold Override", "Select comparison operator", function(ret, cancel)
@@ -160,7 +161,7 @@ function _M:generateList()
 			end
 		end)
 
-	add("Range", "Distance to enemies required to fire.\n\n#WHITE#talent_max = within talent range. not_adjacent = >=2 tiles & in range. two_tiles = <=2. melee = adjacent.",
+	add("Range", "Distance to enemies required to fire.\n\n#WHITE#talent_max = within talent range, including AoE radius (ball = range + radius). not_adjacent = >=2 tiles & in range. two_tiles = <=2. melee = adjacent.",
 		function()
 			if not cfg.range or cfg.range == "none" then return "ignore"
 			else return cfg.range end
@@ -189,15 +190,30 @@ function _M:generateList()
 			end
 		end)
 
-	add("Elite filter", "Blocks firing when any visible enemy is elite+ (rank > 2).\n\n#WHITE#Ignore = allow all ranks. No elites+ = cancel if any visible enemy is Elite or above (rank 3+).",
-		function() return cfg.enemy_rank_max and "no elites+" or "ignore" end,
-		function(item)
-			if cfg.enemy_rank_max then
-				cfg.enemy_rank_max = nil
-			else
-				cfg.enemy_rank_max = 2
+	add("Enemy ranks", "Count conditions over all visible hostiles.\n\n#WHITE#All conditions must match. Click to edit count rules, e.g. at least 3 rare+ or exactly 0 elites+.",
+		function()
+			local rules = self.cfg.enemy_rank_rules or {}
+			if #rules > 0 then return ("%d rule(s)"):format(#rules) end
+			if self.cfg.enemy_rank_max then
+				local legacy = Ranks.legacyRule(self.cfg.enemy_rank_max)
+				if legacy then return "legacy " .. Ranks.describe(legacy) end
+				return ("legacy no rank > %d"):format(self.cfg.enemy_rank_max)
 			end
-			self:refresh(item)
+			return "ignore"
+		end,
+		function(item)
+			local cfg = self.cfg
+			if cfg.enemy_rank_max then
+				local legacy = Ranks.legacyRule(cfg.enemy_rank_max)
+				if legacy then
+					cfg.enemy_rank_rules = cfg.enemy_rank_rules or {}
+					cfg.enemy_rank_rules[#cfg.enemy_rank_rules + 1] = legacy
+					cfg.enemy_rank_max = nil
+				end
+			end
+			game:registerDialog(require("mod.dialogs.AutoUseRankRules").new(cfg, function()
+				self:refresh(item)
+			end))
 		end)
 
 	add("Resting", "Only fire while resting, or only when not resting.",

@@ -6,12 +6,16 @@ local SETTINGS_KEY = "talent_prefs"
 local SETTINGS_FILE = "tome.auto_use_tweaks.talent_prefs"
 local disk_loaded = false
 
+-- List fields are authoritative in memory: never copy stale extra entries back
+-- from disk during mergeMissing.
+local REPLACE_KEYS = {enemy_rank_rules = true}
+
 local function mergeMissing(dst, src)
 	for k, v in pairs(src) do
 		if dst[k] == nil then
 			dst[k] = type(v) == "table" and Config.copy(v) or v
 		elseif type(dst[k]) == "table" and type(v) == "table" then
-			mergeMissing(dst[k], v)
+			if not REPLACE_KEYS[k] then mergeMissing(dst[k], v) end
 		end
 	end
 end

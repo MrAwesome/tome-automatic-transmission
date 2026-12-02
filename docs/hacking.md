@@ -7,6 +7,9 @@
 3. Add UI toggle in `AutoUseOptions:generateList()`
 4. Add description mapping in `summary.lua` `describe()`
 
+Count-style rank conditions live in `ranks.lua` so tier labels and thresholds are shared
+by `evaluate.lua`, `summary.lua`, and the dialogs.
+
 ## The evaluation pipeline
 
 ```
@@ -14,6 +17,7 @@ Evaluate.buildContext(self, left_click, lc_target)
   → spotted[] (hostile actors in LOS)
   → physical/mental/magical (detrimental effect flags)
   → max_rank (highest enemy rank)
+  → rank_counts (visible foes per rank tier)
   → left_click (boolean)
   → lc_target
 
@@ -34,7 +38,7 @@ Rules loop over the cached context — no redundant FOV calls.
 5. `enemy_presence` (require/forbid)
 6. `hp` threshold
 7. `effects` filter
-8. `enemy_rank_max` filter
+8. `enemy_rank_rules` + legacy `enemy_rank_max` filter
 9. `sustained` mode (return early for sustain toggles)
 10. `range` + `distance` checks against each spotted foe
 
@@ -65,9 +69,11 @@ To reset all: clear `config.settings.tome.auto_use_tweaks.talent_prefs`.
 |------|---------|
 | `auto_use/config.lua` | Schema, `get()`, `set()`, `enable()`, `disable()` |
 | `auto_use/evaluate.lua` | `buildContext()`, `evaluate()`, `isSafe()` |
+| `auto_use/ranks.lua` | Rank tiers, count/match/describe/legacy helpers |
 | `auto_use/prefs.lua` | `get()`, `set()`, `save()` (cross-char) |
 | `auto_use/summary.lua` | `describe(cfg)` → human string |
 | `dialogs/AutoUseOptions.lua` | Rule builder dialog |
+| `dialogs/AutoUseRankRules.lua` | Enemy rank count-rule sub-dialog |
 | `dialogs/AutoUserOrderListDialog.lua` | Ordering + rule summary column |
 
 ## Common pitfalls
