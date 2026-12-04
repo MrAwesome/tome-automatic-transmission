@@ -125,6 +125,41 @@ local function foeMatchesRange(self, foe, range_mode, talent_range)
 	return true
 end
 
+--- Pick a target for an auto-used talent that needs one. Without a forced
+--- target the talent's getTarget() opens the targeting UI and yields, so the
+--- queue moves on to the next talent and the targeted talent never resolves.
+--- Self-centred talents (range 0 ball) get the player; other targeted talents
+--- get the nearest visible hostile in range.
+function _M.autoTarget(self, ctx, talent)
+	local ok, tg = pcall(self.getTalentTarget, self, talent)
+	if not ok or type(tg) ~= "table" then tg = nil end
+
+	local range = self:getTalentRange(talent) or 0
+	local tg_range = tg and tonumber(tg.range)
+	if tg_range and tg_range <= 0 and tg.type == "ball" then
+		return self
+	end
+
+	-- Cones are drawn from the caster with length = radius, not range.
+	local reach = _M.talentReach(self, talent)
+	local max_distance = range > 0 and range or reach
+	if tg and type(tg.type) == "string" and tg.type:find("cone", 1, true) then
+		max_distance = reach
+	end
+
+	local best, best_distance
+	for _, foe in ipairs(ctx.spotted or {}) do
+		local actor = foe.actor
+		if actor then
+			local distance = core.fov.distance(self.x, self.y, foe.x, foe.y)
+			if distance <= max_distance and (not best_distance or distance < best_distance) then
+				best, best_distance = actor, distance
+			end
+		end
+	end
+	return best
+end
+
 function _M.buildContext(self, left_click, lc_target)
 	local spotted = {}
 	local ignore_shadows = Config.ignoreDoomedShadowsAutoUse()

@@ -200,8 +200,14 @@ function _M:automaticTalents()
 			end
 		else
 			local use_t = self.talents_def[use.tid]
-			if not Evaluate.skipForFailureChance(self, use_t) then
-				useTalentOrItem(self, use.is_item and use.bind_id or use.tid, use.is_item, use.item_name)
+			local target
+			local missing_target = false
+			if use_t and use_t.requires_target and not use.is_item then
+				target = Evaluate.autoTarget(self, ctx, use_t)
+				missing_target = target == nil
+			end
+			if not missing_target and not Evaluate.skipForFailureChance(self, use_t) then
+				useTalentOrItem(self, use.is_item and use.bind_id or use.tid, use.is_item, use.item_name, target)
 				talents_ran_check = true
 				used = true
 			end
