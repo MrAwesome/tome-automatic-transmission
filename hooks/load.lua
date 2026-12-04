@@ -140,7 +140,7 @@ Movement and other actions you perform manually are unaffected. Disable this if 
   local shadow_auto_use_zone = Textzone.new{
     width = self.c_desc.w,
     height = self.c_desc.h,
-    text = string.toTString [[When enabled, auto-use enemy detection ignores enemy Doomed shadows that are not currently pursuing a target. Only enemy-list rules are affected: combat state and "when safe" checks still use the normal game state. Your own Doomed shadows are never ignored.]]
+    text = string.toTString [[When enabled, auto-use enemy detection and "safe" checks ignore enemy Doomed shadows that are not currently pursuing a target. The separate Combat rule still uses normal game combat state. Your own Doomed shadows are never ignored.]]
   }
   data.list[#data.list+1] = {
     zone = shadow_auto_use_zone,

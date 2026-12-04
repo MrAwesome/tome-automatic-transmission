@@ -24,14 +24,14 @@ Features:
 
 Per-talent rules (right-click a talent to configure):
 * Trigger: auto each turn or only on left-click
-* Enemies: require hostiles, forbid (safe only), or ignore
+* Enemies: require hostiles, require none visible, require none adjacent, safe only, or ignore
 * HP: fire when health is above/below a threshold
 * Debuff: require specific detrimental effect type (physical/mental/magical/any)
 * Enemy ranks: count conditions over all visible hostiles (e.g. 3+ rare, no elite+)
 * Range: talent_max, not_adjacent, two_tiles, or melee
-* Distance band: custom min/max to nearest enemy
+* Distance band: overrides Range with custom min/max (min applies to all enemies, max needs one within)
 * Resting: only while resting or only while not resting
-* Sustained: turn on when safe or off when enemies appear ("when safe" means "when out of combat", not "no enemies visible")
+* Sustained: turn on when safe or off when enemies appear ("when safe" means no visible hostiles, not blind, and out of combat)
 
 Default hotkeys:
 * Toggle auto-accept-target ALT+F1

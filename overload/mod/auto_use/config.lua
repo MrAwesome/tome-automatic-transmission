@@ -164,6 +164,14 @@ function _M.setIgnoreDoomedShadowsTargeting(enabled)
 	saveSetting(IGNORE_DOOMED_SHADOWS_TARGETING_KEY, enabled and true or false)
 end
 
+--- Map legacy presence names to the current schema.
+function _M.normalize(cfg)
+	if cfg and cfg.enemy_presence == "forbid" then
+		cfg.enemy_presence = "is_safe"
+	end
+	return cfg
+end
+
 function _M.copy(t)
 	local u = {}
 	for k, v in pairs(t) do
@@ -312,18 +320,18 @@ function _M.defaultsFor(player, talent_id)
 		end
 	end
 	if pref then
-		local merged = _M.merge(_M.defaults, pref)
+		local merged = _M.normalize(_M.merge(_M.defaults, pref))
 		merged.enabled = true
 		return merged
 	end
-	return _M.copy(_M.defaults)
+	return _M.normalize(_M.copy(_M.defaults))
 end
 
 function _M.get(player, talent_id)
 	player.talents_auto_config = player.talents_auto_config or {}
 	local cfg = player.talents_auto_config[_M.key(player, talent_id)]
 	if cfg then
-		local merged = _M.merge(_M.defaults, cfg)
+		local merged = _M.normalize(_M.merge(_M.defaults, cfg))
 		merged.enabled = true
 		return merged
 	end

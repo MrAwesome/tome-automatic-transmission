@@ -13,14 +13,14 @@ so different tiers/prefixes/rare names of the same power share defaults.
 |-------|------|---------|-------------|
 | `enabled` | boolean | `true` | Master switch |
 | `trigger` | `"auto"\|"left_click"` | `"auto"` | When to fire |
-| `enemy_presence` | `nil\|"require"\|"forbid"` | `nil` | Enemy visibility requirement |
+| `enemy_presence` | `nil\|"require"\|"none_visible"\|"no_adjacent"\|"is_safe"` | `nil` | Enemy visibility / spacing / safety requirement. Legacy `"forbid"` is read as `"is_safe"`. |
 | `hp` | `nil\|{op, pct}` | `nil` | HP threshold (e.g. `{op="<", pct=80}`) |
 | `hp_custom` | `nil\|{op, pct}` | `nil` | Custom HP override. Takes precedence over `hp` when set. Supports any 0-100 value. |
 | `effects` | `nil\|"physical"\|"mental"\|"magical"\|"any"` | `nil` | Detrimental effect filter |
 | `enemy_rank_max` | `nil\|number` | `nil` | Legacy max enemy rank ceiling (2 = skip elites+). Still honored; migrated by the dialog. |
 | `enemy_rank_rules` | `nil\|{tier, op, n}[]` | `nil` | AND-ed count predicates over all visible hostiles. Tier: `any`, `normal`, `elite`, `rare`, `unique`, `boss`, `elite_boss`. Op: `>=`, `<=`, `==`. `n` is 0-20. |
-| `distance` | `nil\|{min, max}` | `nil` | Euclidean (rounded) distance band to any foe |
-| `range` | `nil\|"talent_max"\|"not_adjacent"\|"two_tiles"\|"melee"` | `nil` | Range mode (uses `core.fov.distance`). `talent_max` includes effective AoE reach (ball = range + live radius). |
+| `distance` | `nil\|{min, max}` | `nil` | Euclidean (rounded) distance band. Overrides `range` when set. `min` applies to every visible foe; `max` needs at least one foe within it. |
+| `range` | `nil\|"talent_max"\|"not_adjacent"\|"two_tiles"\|"melee"` | `nil` | Range mode (uses `core.fov.distance`). `talent_max` uses effective reach: ball = range + live radius, cone = cone length, otherwise range. Ignored when `distance` is set. |
 | `resting` | `nil\|true\|false` | `nil` | Resting state filter |
 | `in_combat` | `nil\|true\|false` | `nil` | Combat state filter (`self.in_combat`) |
 | `sustained` | `nil\|"on_when_safe"\|"off_when_enemies"\|"off_when_enemies_on_when_safe"` | `nil` | Sustained behavior |
@@ -42,17 +42,19 @@ Change them from the game menu: **Game Options → Gameplay**.
 ## Semantics
 
 - **`trigger = "left_click"`** — talent only fires when player left-clicked a hostile target this tick
-- **`enemy_presence = "forbid"`** — requires no enemies visible, not blind, and not `in_combat`
+- **`enemy_presence = "none_visible"`** — requires no visible hostiles; blind and combat state are irrelevant
+- **`enemy_presence = "no_adjacent"`** — requires no adjacent visible hostiles; zero visible enemies passes. Combine with `in_combat = true` for "in combat with no adjacent enemy".
+- **`enemy_presence = "is_safe"`** — requires no visible hostiles, not blind, and not in combat. Respects the auto-use Doomed shadow setting.
 - **`in_combat = true|false`** — requires `self.in_combat` to match; independent of `enemy_presence`
 - **`enemy_rank_rules`** — every rule must match. Counts include all visible hostiles (`ctx.spotted`), not just enemies within talent range. Zero visible enemies means all counts are 0, so `==0` rules pass and `>=1` rules fail. Tier thresholds: `any` = rank 1+, `normal` = 2+, `elite` = 3+, `rare` = 3.2+, `unique` = 3.5+, `boss` = 4+, `elite_boss` = 5+. Rank rules decide *when* a talent fires, not which enemy is targeted.
 - **`enemy_rank_max`** — legacy ceiling, still honored when present. The rule dialog migrates it to the equivalent zero-count rule (for example `enemy_rank_max = 2` becomes `elite+ == 0`) when possible.
 - **`range = "talent_max"`** — enemy must be within the talent's effective reach. The radius is read live via `Actor:getTalentRadius()`, so talent-point/stat scaling is included. Ball AoEs use `range + radius`; self-centred balls use `radius`; cones use their cone length; beams/bolts/hits use `range`.
-- **`range = "not_adjacent"`** — enemy must be ≥2 tiles AND within effective talent reach
-- **`distance`** — used alongside `range` for fine-grained Euclidean band
+- **`range = "not_adjacent"`** — no visible enemy may be adjacent, and at least one enemy must be ≥2 tiles AND within effective talent reach
+- **`distance`** — overrides `range` when set. Any visible enemy closer than `min` blocks; at least one visible enemy must be within `max`. Also requires at least one visible enemy.
 - **`sustained = "on_when_safe"`** — activates sustain when safe, won't sustain otherwise
 - **`sustained = "off_when_enemies"`** — deactivates sustain when enemies appear
 - **`sustained = "off_when_enemies_on_when_safe"`** — activates sustain when safe, deactivates it when enemies appear (combines both options above)
-- **Ignored Doomed shadows** — an enemy Doomed shadow (`is_doomed_shadow`) counts as "docile" when it has no current AI actor target (`ai_target.actor`) and no active `shadow_wall`; location/wandering targets do not count. Shadows owned by the player (`summoner == player`) are never ignored. The three `ignore_doomed_shadows_*` options are independent; auto-use only affects enemy-list rules and leaves `self.in_combat` / "when safe" checks unchanged, and target selection falls back to a shadow when no regular hostile is valid.
+- **Ignored Doomed shadows** — an enemy Doomed shadow (`is_doomed_shadow`) counts as "docile" when it has no current AI actor target (`ai_target.actor`) and no active `shadow_wall`; location/wandering targets do not count. Shadows owned by the player (`summoner == player`) are never ignored. The three `ignore_doomed_shadows_*` options are independent. Auto-use shadow ignoring affects enemy-list rules and `is_safe`; the separate `in_combat` rule still uses normal game combat state. Target selection falls back to a shadow when no regular hostile is valid.
 
 ## Examples
 
@@ -89,6 +91,12 @@ cfg = {
     {tier = "any", op = ">=", n = 2},
     {tier = "rare", op = "==", n = 0},
   },
+}
+
+-- "In combat with no adjacent enemy (zero visible is fine)"
+cfg = {
+  in_combat = true,
+  enemy_presence = "no_adjacent",
 }
 ```
 

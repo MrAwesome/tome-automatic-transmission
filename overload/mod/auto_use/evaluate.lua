@@ -64,6 +64,15 @@ local function effectMatches(cfg, ctx)
 	return true
 end
 
+local function hasAdjacentFoe(self, ctx)
+	for _, foe in pairs(ctx.spotted) do
+		if core.fov.distance(self.x, self.y, foe.x, foe.y) <= 1 then
+			return true
+		end
+	end
+	return false
+end
+
 local function rankRulesMatch(ctx, cfg)
 	for _, rule in ipairs(cfg.enemy_rank_rules or {}) do
 		if not Ranks.matches(ctx, rule) then return false end
@@ -73,13 +82,6 @@ local function rankRulesMatch(ctx, cfg)
 			if (foe.actor.rank or 1) > cfg.enemy_rank_max then return false end
 		end
 	end
-	return true
-end
-
-local function foeMatchesDistance(self, foe, distance)
-	local d = core.fov.distance(self.x, self.y, foe.x, foe.y)
-	if distance.min and d < distance.min then return false end
-	if distance.max and d > distance.max then return false end
 	return true
 end
 
@@ -163,15 +165,28 @@ end
 function _M.buildContext(self, left_click, lc_target)
 	local spotted = {}
 	local ignore_shadows = Config.ignoreDoomedShadowsAutoUse()
+	local real_hostile_visible = false
+	local ignored_shadow_visible = false
 	if self.x then
 		core.fov.calc_circle(self.x, self.y, game.level.map.w, game.level.map.h, self.sight or 10, function(_, x, y) return game.level.map:opaque(x, y) end, function(_, x, y)
 			local actor = game.level.map(x, y, game.level.map.ACTOR)
-			if actor and self:reactionToward(actor) < 0 and self:canSee(actor) and game.level.map.seens(x, y)
-				and not (ignore_shadows and Shadows.isIgnorable(self, actor))
-			then
-				spotted[#spotted + 1] = {x=x, y=y, actor=actor}
+			if actor and self:reactionToward(actor) < 0 and self:canSee(actor) and game.level.map.seens(x, y) then
+				if ignore_shadows and Shadows.isIgnorable(self, actor) then
+					ignored_shadow_visible = true
+				else
+					real_hostile_visible = true
+					spotted[#spotted + 1] = {x=x, y=y, actor=actor}
+				end
 			end
 		end, nil)
+	end
+
+	-- self.in_combat is a game-wide timestamp with no source. If the only
+	-- visible hostile is an ignored docile shadow, do not let it keep "safe"
+	-- false. An unseen enemy still keeps the normal combat check in force.
+	local in_combat = self.in_combat
+	if in_combat and ignore_shadows and ignored_shadow_visible and not real_hostile_visible then
+		in_combat = nil
 	end
 
 	local physical, mental, magical = 0, 0, 0
@@ -204,6 +219,7 @@ function _M.buildContext(self, left_click, lc_target)
 		magical = magical,
 		max_rank = max_rank,
 		rank_counts = counts,
+		in_combat = in_combat,
 		left_click = left_click,
 		lc_target = lc_target,
 	}
@@ -273,7 +289,7 @@ end
 
 function _M.isSafe(self, ctx)
 	if #ctx.spotted > 0 or self:attr("blind") then return false end
-	if self.in_combat then return false end
+	if ctx.in_combat then return false end
 	return true
 end
 
@@ -295,7 +311,9 @@ function _M.evaluate(self, cfg, ctx, talent, talent_range)
 	if cfg.in_combat == false and self.in_combat then return false end
 
 	if cfg.enemy_presence == "require" and #ctx.spotted == 0 then return false end
-	if cfg.enemy_presence == "forbid" and not _M.isSafe(self, ctx) then return false end
+	if cfg.enemy_presence == "none_visible" and #ctx.spotted > 0 then return false end
+	if cfg.enemy_presence == "no_adjacent" and hasAdjacentFoe(self, ctx) then return false end
+	if (cfg.enemy_presence == "is_safe" or cfg.enemy_presence == "forbid") and not _M.isSafe(self, ctx) then return false end
 
 	if not hpMatches(self, cfg.hp, cfg.hp_custom) then return false end
 	if not effectMatches(cfg.effects, ctx) then return false end
@@ -321,29 +339,11 @@ function _M.evaluate(self, cfg, ctx, talent, talent_range)
 		end
 	end
 
-	if (cfg.range and cfg.range ~= "none" or cfg.distance) and #ctx.spotted == 0 then
-		return false
-	end
-
-	if cfg.range and cfg.range ~= "none" then
-		if cfg.range == "not_adjacent" then
-			for _, foe in pairs(ctx.spotted) do
-				if core.fov.distance(self.x, self.y, foe.x, foe.y) <= 1 then
-					return false
-				end
-			end
-		end
-		local matched = false
-		for _, foe in pairs(ctx.spotted) do
-			if cfg.distance and not foeMatchesDistance(self, foe, cfg.distance) then
-			elseif not foeMatchesRange(self, foe, cfg.range, talent_range) then
-			else
-				matched = true
-				break
-			end
-		end
-		if not matched then return false end
-	elseif cfg.distance and #ctx.spotted > 0 then
+	-- Distance band overrides Range completely. Min is a universal floor
+	-- (any visible foe closer than min blocks), while max only needs one foe
+	-- within it.
+	if cfg.distance then
+		if #ctx.spotted == 0 then return false end
 		if cfg.distance.min then
 			for _, foe in pairs(ctx.spotted) do
 				if core.fov.distance(self.x, self.y, foe.x, foe.y) < cfg.distance.min then
@@ -361,6 +361,22 @@ function _M.evaluate(self, cfg, ctx, talent, talent_range)
 			end
 			if not matched then return false end
 		end
+		return true
+	end
+
+	if cfg.range and cfg.range ~= "none" then
+		if #ctx.spotted == 0 then return false end
+		if cfg.range == "not_adjacent" and hasAdjacentFoe(self, ctx) then
+			return false
+		end
+		local matched = false
+		for _, foe in pairs(ctx.spotted) do
+			if foeMatchesRange(self, foe, cfg.range, talent_range) then
+				matched = true
+				break
+			end
+		end
+		if not matched then return false end
 	end
 
 	return true

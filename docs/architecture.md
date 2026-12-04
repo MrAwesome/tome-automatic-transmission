@@ -70,5 +70,5 @@ rare names of the same item power share defaults:
 
 - `talents_auto[tid]` = boolean enabled flag (vanilla-compatible)
 - No mode integers (1–156) — all conditions defined declaratively
-- "When safe" = no visible enemies + not blind + not `in_combat`
+- "When safe" = no visible enemies + not blind + not `in_combat`; respects the auto-use Doomed shadow setting
 - Global prefs keyed by talent ID (e.g. `"T_SHOOT"`)

@@ -103,14 +103,17 @@ function _M:generateList()
 			self:refresh(item)
 		end)
 
-	add("Enemies", "Enemy presence requirement.\n\n#WHITE#Ignore = no check. Require = need visible hostiles. Forbid = no visible hostiles, not blind, not in combat.",
+	add("Enemies", "Enemy presence requirement.\n\n#WHITE#Require = any visible hostile. None visible = no visible hostiles. No adjacent = none adjacent (zero visible OK). Safe = none visible, not blind, not in combat. Ignore = no check.",
 		function()
 			if cfg.enemy_presence == "require" then return "require"
-			elseif cfg.enemy_presence == "forbid" then return "when safe"
+			elseif cfg.enemy_presence == "none_visible" then return "none visible"
+			elseif cfg.enemy_presence == "no_adjacent" then return "no adjacent"
+			elseif cfg.enemy_presence == "is_safe" or cfg.enemy_presence == "forbid" then return "safe"
 			else return "ignore" end
 		end,
 		function(item)
-			cfg.enemy_presence = cycle3(cfg.enemy_presence, {"require", "forbid"})
+			if cfg.enemy_presence == "forbid" then cfg.enemy_presence = "is_safe" end
+			cfg.enemy_presence = cycle3(cfg.enemy_presence, {"require", "none_visible", "no_adjacent", "is_safe"})
 			self:refresh(item)
 		end)
 
@@ -161,7 +164,7 @@ function _M:generateList()
 			end
 		end)
 
-	add("Range", "Distance to enemies required to fire.\n\n#WHITE#talent_max = within talent range, including AoE radius (ball = range + radius). not_adjacent = >=2 tiles & in range. two_tiles = <=2. melee = adjacent.",
+	add("Range", "Distance to enemies required to fire. Ignored when Distance band is set.\n\n#WHITE#talent_max = within talent reach (ball = range + radius; cone = cone length; others = range). not_adjacent = no adjacent enemies and one at >=2 & in reach. two_tiles = one at <=2. melee = one adjacent.",
 		function()
 			if not cfg.range or cfg.range == "none" then return "ignore"
 			else return cfg.range end
@@ -170,16 +173,16 @@ function _M:generateList()
 			cfg.range = cycle3(cfg.range, {"talent_max", "not_adjacent", "two_tiles", "melee"})
 			self:refresh(item)
 		end)
-	add("Distance band", "Override min and max distance to nearest enemy.\n\n#WHITE#Click to set min, then max. Fires only if distance ∈ [min, max]. Works with Range or alone.",
+	add("Distance band", "Overrides Range when set. Min applies to every visible enemy (any closer blocks); max needs at least one enemy within it. Requires a visible enemy.",
 		function()
 			if not cfg.distance then return "ignore"
 			else return ("(%d, %d)"):format(cfg.distance.min or 1, cfg.distance.max or 10) end
 		end,
 		function(item)
 			if not cfg.distance then
-				game:registerDialog(GetQuantity.new("Min distance", "Minimum tiles from enemy", 2, 20, function(qty)
+				game:registerDialog(GetQuantity.new("Min distance", "Minimum tiles from every visible enemy", 2, 20, function(qty)
 					local new_min = util.bound(qty, 1, 20)
-					game:registerDialog(GetQuantity.new("Max distance", "Maximum tiles from enemy", 10, 20, function(qty2)
+					game:registerDialog(GetQuantity.new("Max distance", "Maximum tiles to at least one enemy", 10, 20, function(qty2)
 						cfg.distance = {min = new_min, max = util.bound(qty2, new_min, 20)}
 						self:refresh(item)
 					end, 1))
@@ -238,7 +241,7 @@ function _M:generateList()
 			self:refresh(item)
 		end)
 
-	add("Sustained", "For sustained talents: turn on when safe, turn off when enemies appear, or both (on when safe, off when enemies).",
+	add("Sustained", "For sustained talents: on when safe (no visible hostiles, not blind, out of combat), off when enemies appear, or both.",
 		function()
 			if cfg.sustained == "on_when_safe" then return "on when safe"
 			elseif cfg.sustained == "off_when_enemies" then return "off when enemies"
