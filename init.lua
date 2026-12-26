@@ -9,7 +9,7 @@ homepage = "https://github.com/MrAwesome/tome-automatic-transmission"
 description = [[
 [b]Greatly improved auto-use, giving you fine-grained control over when talents are used.[/b]
 
-[i][color=#FFCC66](New players should be cautious about using this addon, as it can encourage bad habits that will get you killed when you graduate to playing Insane. My suggestion is to get your first win on Normal Adventure before trying this out, or just use it to auto-restart your sustains when safe.)[/color][/i]
+[i][color=#FFCC66](Not recommended for new players. Come back after your first win!)[/color][/i]
 
 [b][color=#FFD700]Features:[/color][/b]
 [list]
@@ -57,8 +57,8 @@ description = [[
 Based originally on this very sweet addon:
 [url=https://te4.org/games/addons/tome/auto_use_tweaks]https://te4.org/games/addons/tome/auto_use_tweaks[/url]
 
-[b][color=##202d50]NOTE:[/color][/b] the author is a software engineer, but as an experiment this was heavily vibecoded, so do not be surprised if your character turns into a pumpkin
-[b][color=#FFCC66]NOTE 2:[/color][/b] the author has now beaten Insane/RL twice with this addon enabled, so maybe the robots are good at coding now
+[b]NOTE:[/b] the author is a software engineer, but as an experiment this was heavily vibecoded, so do not be surprised if your character turns into a pumpkin
+[b]NOTE 2:[/b] the author has beaten Insane/RL twice with this addon enabled. maybe the robots are good at coding now
 ]]
 tags = {'auto-use', 'tweaks', 'auto', 'talent', 'use', 'custom'}
 overload = true
