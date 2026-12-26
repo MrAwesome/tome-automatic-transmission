@@ -19,8 +19,8 @@ Features:
 * Rest will wait for cooldown on auto-use talents too (in any case where it wouldn't cause a loop)
 * Auto-explore can stop when an enemy leaves sight
 * Rest fully before continuing auto-explore after combat
-* Optional ignoring of enemy Doomed shadows that are not pursuing a target
-* Optional ignoring of The One That Hunts (Writhing Ring of the Hunter) when targeting
+* Option to ignore docile Doomed shadows (options for rest, auto-use, and targeting)
+* Option to ignore The One That Hunts (Writhing Ring of the Hunter) when targeting
 * Talent priority list you can edit live
 
 Per-talent rules (right-click a talent to configure):
@@ -37,8 +37,7 @@ Per-talent rules (right-click a talent to configure):
 Default hotkeys:
 * Toggle auto-accept-target ALT+F1
 * Toggle auto-use on/off CTRL+P (or ALT+SHIFT+P for a separate additional disable)
-* Change auto-use-custom-priority ALT+SHIFT+O
-* Toggle auto-use-custom-priority ALT+SHIFT+X
+* Edit priority order list: ALT+SHIFT+O
 
 Adds game options:
 * "No auto-use during speed talents" - enabled by default, prevents auto-use during movement infusions, Lightning Speed, Step Up, Escape, etc.
@@ -50,7 +49,7 @@ Adds game options:
 Based originally on this very sweet addon:
 https://te4.org/games/addons/tome/auto_use_tweaks
 
-NOTE: I am a software engineer, but as an experiment this was heavily vibecoded, so do not be surprised if your character turns into a pumpkin
+NOTE: the author is a software engineer, but as an experiment this was heavily vibecoded, so do not be surprised if your character turns into a pumpkin
 NOTE 2: the author has now beaten Insane/RL twice with this addon enabled, so maybe the robots are good at coding now
 ]]
 tags = {'auto-use', 'tweaks', 'auto', 'talent', 'use', 'custom'}
