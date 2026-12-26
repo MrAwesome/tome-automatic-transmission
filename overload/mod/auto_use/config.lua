@@ -13,6 +13,9 @@ local REST_TO_FULL_AFTER_COMBAT_KEY = "rest_to_full_after_combat"
 local LEFT_CLICK_HOSTILE_AUTO_USE_KEY = "left_click_hostile_auto_use"
 local RESUME_AUTO_USE_AFTER_TARGETING_KEY = "resume_auto_use_after_targeting"
 local HIDE_AUTO_EXPLORE_REST_DIALOG_KEY = "hide_auto_explore_rest_dialog"
+local SPAM_TIMEOUT_ENABLED_KEY = "spam_timeout_enabled"
+local SPAM_TIMEOUT_SECONDS_KEY = "spam_timeout_seconds"
+local PUNISH_SPAM_KEY = "punish_spam"
 
 local GlobalSettings = require "mod.auto_use.global_settings"
 
@@ -30,6 +33,9 @@ local GLOBAL_OPTION_KEYS = {
 	[LEFT_CLICK_HOSTILE_AUTO_USE_KEY] = true,
 	[RESUME_AUTO_USE_AFTER_TARGETING_KEY] = true,
 	[HIDE_AUTO_EXPLORE_REST_DIALOG_KEY] = true,
+	[SPAM_TIMEOUT_ENABLED_KEY] = true,
+	[SPAM_TIMEOUT_SECONDS_KEY] = true,
+	[PUNISH_SPAM_KEY] = true,
 }
 
 local GLOBAL_OPTION_DEFAULTS = {
@@ -46,6 +52,9 @@ local GLOBAL_OPTION_DEFAULTS = {
 	[LEFT_CLICK_HOSTILE_AUTO_USE_KEY] = true,
 	[RESUME_AUTO_USE_AFTER_TARGETING_KEY] = true,
 	[HIDE_AUTO_EXPLORE_REST_DIALOG_KEY] = true,
+	[SPAM_TIMEOUT_ENABLED_KEY] = false,
+	[SPAM_TIMEOUT_SECONDS_KEY] = 1.0,
+	[PUNISH_SPAM_KEY] = false,
 }
 
 local function globalOptions()
@@ -228,6 +237,43 @@ end
 
 function _M.setHideAutoExploreRestDialog(enabled)
 	saveSetting(HIDE_AUTO_EXPLORE_REST_DIALOG_KEY, enabled and true or false)
+end
+
+--- Ignore repeated Enter presses that accept targets during auto-explore
+--- combat when they occur faster than the spam timeout. Defaults to false.
+function _M.spamTimeoutEnabled()
+	return settingEnabled(SPAM_TIMEOUT_ENABLED_KEY, false)
+end
+
+function _M.setSpamTimeoutEnabled(enabled)
+	saveSetting(SPAM_TIMEOUT_ENABLED_KEY, enabled and true or false)
+end
+
+--- Minimum real-time delay in seconds between accepted Enter presses during
+--- auto-explore targeting. Supports fractional seconds. Defaults to 1.0.
+function _M.spamTimeoutSeconds()
+	local value = globalOptions()[SPAM_TIMEOUT_SECONDS_KEY]
+	if type(value) ~= "number" then return 1.0 end
+	return util.bound(value, 0, 60)
+end
+
+function _M.setSpamTimeoutSeconds(value)
+	if not config then return end
+	value = util.bound(tonumber(value) or 1.0, 0, 60)
+	value = math.floor(value * 100 + 0.5) / 100
+	globalOptions()[SPAM_TIMEOUT_SECONDS_KEY] = value
+	saveGlobalOptions()
+end
+
+--- Add one second to the spam timeout for each ignored Enter press, with the
+--- extra timeout decaying over 15 seconds after the last ignored press.
+--- Defaults to false.
+function _M.punishSpam()
+	return settingEnabled(PUNISH_SPAM_KEY, false)
+end
+
+function _M.setPunishSpam(enabled)
+	saveSetting(PUNISH_SPAM_KEY, enabled and true or false)
 end
 
 --- Map legacy presence names to the current schema.

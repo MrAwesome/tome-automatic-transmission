@@ -72,6 +72,7 @@ To reset all: clear `config.settings.tome.auto_use_tweaks.talent_prefs`.
 | `auto_use/ranks.lua` | Rank tiers, count/match/describe/legacy helpers |
 | `auto_use/prefs.lua` | `get()`, `set()`, `save()` (cross-char) |
 | `auto_use/summary.lua` | `describe(cfg)` → human string |
+| `auto_use/spam_timeout.lua` | Enter spam timeout guard for auto-explore targeting (real-time cooldown + decay) |
 | `dialogs/AutoUseOptions.lua` | Rule builder dialog |
 | `dialogs/AutoUseRankRules.lua` | Enemy rank count-rule sub-dialog |
 | `dialogs/AutoUserOrderListDialog.lua` | Ordering + rule summary column |

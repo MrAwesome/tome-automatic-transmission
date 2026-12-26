@@ -15,6 +15,7 @@ overload/mod/auto_use/
   ranks.lua     — Enemy rank tiers, count predicates, legacy migration
   prefs.lua     — Cross-character preference persistence
   summary.lua   — Human-readable rule descriptions
+  spam_timeout.lua — Real-time Enter-spam guard for auto-explore targeting
 ```
 
 ## Data Flow

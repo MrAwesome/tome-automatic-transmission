@@ -2,7 +2,7 @@ long_name = "Automatic Transmission"
 short_name = "automatic_transmission"
 for_module = "tome"
 version = {1,7,6}
-addon_version = {1,1,9}
+addon_version = {1,2,0}
 weight = 100
 author = { "Gleesus", "admin@gleesus.net" }
 homepage = "https://github.com/MrAwesome/tome-automatic-transmission"
@@ -22,6 +22,7 @@ description = [[
 [*]Rest fully before continuing auto-explore after combat
 [*]Option to ignore docile Doomed shadows (options for rest, auto-use, and targeting)
 [*]Option to ignore The One That Hunts (Writhing Ring of the Hunter) when targeting
+[*]Optional Enter spam timeout during auto-explore targeting, with optional escalating punishment
 [*]Talent priority list you can edit live
 [/list]
 
@@ -57,6 +58,8 @@ description = [[
 [*][b]"Rest waits for constrained auto-use cooldowns"[/b] - enabled by default
 [*][b]"Left-click hostile triggers auto-use"[/b] - enabled by default
 [*][b]"Resume auto-use after manual targeting"[/b] - enabled by default
+[*][b]"Spam timeout for Enter during auto-explore targeting"[/b] - disabled by default; timeout seconds supports floats (default 1.0)
+[*][b]"Punish Enter spam"[/b] - disabled by default; each ignored press adds 1 second to the timeout, fading over 15 seconds
 [/list]
 
 Based originally on this very sweet addon:

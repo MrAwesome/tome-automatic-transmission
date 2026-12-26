@@ -40,3 +40,12 @@ end
 if config.settings.tome.auto_use_tweaks.hide_auto_explore_rest_dialog == nil then
 	config.settings.tome.auto_use_tweaks.hide_auto_explore_rest_dialog = true
 end
+if config.settings.tome.auto_use_tweaks.spam_timeout_enabled == nil then
+	config.settings.tome.auto_use_tweaks.spam_timeout_enabled = false
+end
+if config.settings.tome.auto_use_tweaks.spam_timeout_seconds == nil then
+	config.settings.tome.auto_use_tweaks.spam_timeout_seconds = 1.0
+end
+if config.settings.tome.auto_use_tweaks.punish_spam == nil then
+	config.settings.tome.auto_use_tweaks.punish_spam = false
+end

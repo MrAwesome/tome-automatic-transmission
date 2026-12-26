@@ -36,8 +36,12 @@ class:bindHook('ToME:runDone', function(self, data)
     end,
   }
 
+  local SpamTimeout = require "mod.auto_use.spam_timeout"
   local old_any_key = game.key.any_key
   game.key.any_key = function(sym, ctrl, shift, alt, meta, unicode, isup, key)
+    if not isup and SpamTimeout.isEnterKey(sym) and SpamTimeout.shouldIgnoreAccept(game, false) then
+      return
+    end
     if not isup and game.player and game.player.markAutoExploreManual then
       game.player:markAutoExploreManual()
     end
@@ -54,6 +58,7 @@ class:bindHook("GameOptions:generateList", function(self, data)
 
   local Textzone = require "engine.ui.Textzone"
   local GetQuantitySlider = require "engine.dialogs.GetQuantitySlider"
+  local GetQuantity = require "engine.dialogs.GetQuantity"
   local Config = require "mod.auto_use.config"
 
   local zone = Textzone.new{
@@ -148,6 +153,53 @@ Movement and other actions you perform manually are unaffected. Disable this if 
     status = function(item) return Config.hideAutoExploreRestDialog() and "enabled" or "disabled" end,
     fct = function(item)
       Config.setHideAutoExploreRestDialog(not Config.hideAutoExploreRestDialog())
+      self.c_list:drawItem(item)
+    end,
+  }
+
+  local spam_timeout_zone = Textzone.new{
+    width = self.c_desc.w,
+    height = self.c_desc.h,
+    text = string.toTString [[When enabled, repeated Enter presses used to accept targets during auto-explore combat are ignored if they arrive faster than the spam timeout. Each ignored press logs a message. This never applies while resting or when Auto-accept target mode is enabled.]]
+  }
+  data.list[#data.list+1] = {
+    zone = spam_timeout_zone,
+    name = string.toTString"#GOLD##{bold}#Spam timeout for Enter during auto-explore targeting#WHITE##{normal}#",
+    status = function(item) return Config.spamTimeoutEnabled() and "enabled" or "disabled" end,
+    fct = function(item)
+      Config.setSpamTimeoutEnabled(not Config.spamTimeoutEnabled())
+      self.c_list:drawItem(item)
+    end,
+  }
+
+  local spam_timeout_seconds_zone = Textzone.new{
+    width = self.c_desc.w,
+    height = self.c_desc.h,
+    text = string.toTString [[Minimum real-time delay in seconds between accepted Enter presses during auto-explore targeting. Fractional values such as 0.5 are supported.]]
+  }
+  data.list[#data.list+1] = {
+    zone = spam_timeout_seconds_zone,
+    name = string.toTString"#GOLD##{bold}#Spam timeout (seconds)#WHITE##{normal}#",
+    status = function(item) return ("%g s"):format(Config.spamTimeoutSeconds()) end,
+    fct = function(item)
+      game:registerDialog(GetQuantity.new(_t"Spam timeout", _t"Seconds (0.1-10)", Config.spamTimeoutSeconds(), 10, function(value)
+        Config.setSpamTimeoutSeconds(value)
+        self.c_list:drawItem(item)
+      end, 0.1))
+    end,
+  }
+
+  local punish_spam_zone = Textzone.new{
+    width = self.c_desc.w,
+    height = self.c_desc.h,
+    text = string.toTString [[When enabled, each ignored Enter spam press adds one second to the spam timeout. Extra timeout seconds gradually fade away over the following 15 seconds while no more spam is detected.]]
+  }
+  data.list[#data.list+1] = {
+    zone = punish_spam_zone,
+    name = string.toTString"#GOLD##{bold}#Punish Enter spam (+1s timeout per ignored press)#WHITE##{normal}#",
+    status = function(item) return Config.punishSpam() and "enabled" or "disabled" end,
+    fct = function(item)
+      Config.setPunishSpam(not Config.punishSpam())
       self.c_list:drawItem(item)
     end,
   }

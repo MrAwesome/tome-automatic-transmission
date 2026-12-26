@@ -45,6 +45,9 @@ Change them from the game menu: **Game Options → Gameplay** (addon `[AT]` tab)
 | `left_click_hostile_auto_use` | boolean | `true` | Left-clicking a visible hostile performs a turn and runs left-click auto-use talents. Disable to restore vanilla left-click behavior. |
 | `resume_auto_use_after_targeting` | boolean | `true` | Continue auto-use after a manually-targeted auto-use talent resolves if the player still has energy. |
 | `hide_auto_explore_rest_dialog` | boolean | `true` | Hide the rest popup while resting automatically after auto-explore combat. Rest still stops normally on Enter. |
+| `spam_timeout_enabled` | boolean | `false` | Ignore repeated Enter presses that accept targets during auto-explore combat when they arrive faster than `spam_timeout_seconds`. Each ignored press logs `[AT] Enter spam detected, ignored! Slow down, cowboy.`. Once a lockout with at least one ignored press expires, it logs `[AT] Enter spam timeout ended.`. Never applies while resting or while Auto-accept target is enabled. |
+| `spam_timeout_seconds` | number (0-60) | `1.0` | Minimum real-time delay in seconds between accepted Enter presses. Fractional values are supported. |
+| `punish_spam` | boolean | `false` | Each ignored Enter spam press adds 1 second to the spam timeout. Extra timeout seconds decay linearly to zero over 15 seconds after the last ignored press. |
 
 ## Semantics
 
