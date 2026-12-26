@@ -130,8 +130,9 @@ end
 --- Pick a target for an auto-used talent that needs one. Without a forced
 --- target the talent's getTarget() opens the targeting UI and yields, so the
 --- queue moves on to the next talent and the targeted talent never resolves.
---- Self-centred talents (range 0 ball) get the player; other targeted talents
---- get the nearest visible hostile in range.
+--- Callers should only force a target when the Auto-accept target setting is
+--- enabled. Self-centred talents (range 0 ball) get the player; other targeted
+--- talents get the nearest visible hostile in range.
 function _M.autoTarget(self, ctx, talent)
 	local ok, tg = pcall(self.getTalentTarget, self, talent)
 	if not ok or type(tg) ~= "table" then tg = nil end

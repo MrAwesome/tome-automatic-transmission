@@ -203,7 +203,13 @@ function _M:automaticTalents()
 			local target
 			local missing_target = false
 			if use_t and use_t.requires_target and not use.is_item then
-				target = Evaluate.autoTarget(self, ctx, use_t)
+				-- Forced targeting bypasses the targeting UI, so only pick a
+				-- target when the game's Auto-accept target setting is enabled.
+				-- Otherwise skip rather than letting getTarget() yield and stall
+				-- the auto-use queue.
+				if config.settings.auto_accept_target then
+					target = Evaluate.autoTarget(self, ctx, use_t)
+				end
 				missing_target = target == nil
 			end
 			if not missing_target and not Evaluate.skipForFailureChance(self, use_t) then
