@@ -202,20 +202,29 @@ function _M:automaticTalents()
 			local use_t = self.talents_def[use.tid]
 			local target
 			local missing_target = false
+			local manual_target = false
 			if use_t and use_t.requires_target and not use.is_item then
 				-- Forced targeting bypasses the targeting UI, so only pick a
 				-- target when the game's Auto-accept target setting is enabled.
-				-- Otherwise skip rather than letting getTarget() yield and stall
-				-- the auto-use queue.
+				-- Otherwise use the normal targeting flow and let the player
+				-- choose; the queue stops below while that targeting is pending.
 				if config.settings.auto_accept_target then
 					target = Evaluate.autoTarget(self, ctx, use_t)
+					missing_target = target == nil
+				else
+					manual_target = true
 				end
-				missing_target = target == nil
 			end
 			if not missing_target and not Evaluate.skipForFailureChance(self, use_t) then
 				useTalentOrItem(self, use.is_item and use.bind_id or use.tid, use.is_item, use.item_name, target)
 				talents_ran_check = true
 				used = true
+				-- The talent opened normal targeting and yielded. Do not run
+				-- later queued talents that could consume the turn and abandon it.
+				if manual_target and game.target_co then
+					self._at_resume_auto_use = true
+					break
+				end
 			end
 		end
 		if used and use.no_energy == 1 then break end
@@ -225,6 +234,26 @@ function _M:automaticTalents()
 	left_click_trigger = false
 	self:attr("_forbid_sounds", -1)
 	if trackAutoExploreCombat then trackAutoExploreCombat(self) end
+end
+
+--- Once a manually-targeted auto-use talent resolves, continue auto-use if the
+--- player still has energy (for example after a no-energy instant rune).
+local super_postUseTalent = _M.postUseTalent
+function _M:postUseTalent(ab, ret, silent)
+	local ok = super_postUseTalent(self, ab, ret, silent)
+	if self._at_resume_auto_use then
+		self._at_resume_auto_use = nil
+		if ret and not self.dead and self.player then
+			game:onTickEnd(function()
+				if self.dead or game.player ~= self then return end
+				if self.resting or self.talents_auto_off or self.no_automatic_talents then return end
+				if game.target_mode or game.target_co then return end
+				if not self:enoughEnergy() then return end
+				self:automaticTalents()
+			end, "at_resume_auto_use")
+		end
+	end
+	return ok
 end
 
 --- Override restCheck so rest waits for cooldowns of talents whose auto-use
