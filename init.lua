@@ -2,7 +2,7 @@ long_name = "Automatic Transmission"
 short_name = "automatic_transmission"
 for_module = "tome"
 version = {1,7,6}
-addon_version = {1,1,8}
+addon_version = {1,1,9}
 weight = 100
 author = { "Gleesus", "admin@gleesus.net" }
 homepage = "https://github.com/MrAwesome/tome-automatic-transmission"
@@ -52,6 +52,11 @@ description = [[
 [*][b]"Skip auto-use when debuff fail chance >= threshold"[/b] - threshold from 0-100%, defaults to 0% (skip whenever any applicable debuff failure chance exists)
 [*][b]"Ignore docile shadows"[/b] toggles for auto-explore/rest, auto-use, and targeting - all disabled by default
 [*][b]"Ignore The One That Hunts when targeting"[/b] toggle - disabled by default
+[*][b]"Rest to full and resume auto-explore after combat"[/b] - enabled by default
+[*][b]"Hide rest dialog during auto-explore rest"[/b] - enabled by default
+[*][b]"Rest waits for constrained auto-use cooldowns"[/b] - enabled by default
+[*][b]"Left-click hostile triggers auto-use"[/b] - enabled by default
+[*][b]"Resume auto-use after manual targeting"[/b] - enabled by default
 [/list]
 
 Based originally on this very sweet addon:

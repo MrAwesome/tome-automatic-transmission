@@ -78,3 +78,4 @@ rare names of the same item power share defaults:
 - No mode integers (1–156) — all conditions defined declaratively
 - "When safe" = no visible enemies + not blind + not `in_combat`; respects the auto-use Doomed shadow setting
 - Global prefs keyed by talent ID (e.g. `"T_SHOOT"`)
+- Every major non-rule behavior has an `[AT]` Game Options toggle (auto-explore rest/resume and hidden rest dialog, rest cooldown waits, left-click auto-use, failure skips, shadow/hunter ignores, post-targeting resume), so optional behaviors can be disabled independently of core per-talent rules

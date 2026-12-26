@@ -122,6 +122,81 @@ Movement and other actions you perform manually are unaffected. Disable this if 
     end,
   }
 
+  local rest_to_full_zone = Textzone.new{
+    width = self.c_desc.w,
+    height = self.c_desc.h,
+    text = string.toTString [[When enabled, after auto-explore combat ends the player rests to full and then resumes auto-explore automatically. Disable this to keep vanilla auto-explore behavior of stopping instead.]]
+  }
+  data.list[#data.list+1] = {
+    zone = rest_to_full_zone,
+    name = string.toTString"#GOLD##{bold}#Rest to full and resume auto-explore after combat#WHITE##{normal}#",
+    status = function(item) return Config.restToFullAfterCombat() and "enabled" or "disabled" end,
+    fct = function(item)
+      Config.setRestToFullAfterCombat(not Config.restToFullAfterCombat())
+      self.c_list:drawItem(item)
+    end,
+  }
+
+  local rest_dialog_zone = Textzone.new{
+    width = self.c_desc.w,
+    height = self.c_desc.h,
+    text = string.toTString [[When enabled, the rest popup is hidden while resting automatically after auto-explore combat. The rest still stops normally on Enter; disable this to show the normal resting dialog.]]
+  }
+  data.list[#data.list+1] = {
+    zone = rest_dialog_zone,
+    name = string.toTString"#GOLD##{bold}#Hide rest dialog during auto-explore rest#WHITE##{normal}#",
+    status = function(item) return Config.hideAutoExploreRestDialog() and "enabled" or "disabled" end,
+    fct = function(item)
+      Config.setHideAutoExploreRestDialog(not Config.hideAutoExploreRestDialog())
+      self.c_list:drawItem(item)
+    end,
+  }
+
+  local rest_wait_zone = Textzone.new{
+    width = self.c_desc.w,
+    height = self.c_desc.h,
+    text = string.toTString [[When enabled, resting waits for cooldowns of auto-use talents whose rules stop them from firing while resting (for example enemy-required or range-limited talents). Disable this to make rest ignore auto-use talents completely like vanilla.]]
+  }
+  data.list[#data.list+1] = {
+    zone = rest_wait_zone,
+    name = string.toTString"#GOLD##{bold}#Rest waits for constrained auto-use cooldowns#WHITE##{normal}#",
+    status = function(item) return Config.restWaitsAutoCooldowns() and "enabled" or "disabled" end,
+    fct = function(item)
+      Config.setRestWaitsAutoCooldowns(not Config.restWaitsAutoCooldowns())
+      self.c_list:drawItem(item)
+    end,
+  }
+
+  local left_click_zone = Textzone.new{
+    width = self.c_desc.w,
+    height = self.c_desc.h,
+    text = string.toTString [[When enabled, left-clicking a visible hostile triggers a turn and left-click auto-use talents (instead of requiring a configured left-click attack talent). Disable this to restore vanilla left-click behavior.]]
+  }
+  data.list[#data.list+1] = {
+    zone = left_click_zone,
+    name = string.toTString"#GOLD##{bold}#Left-click hostile triggers auto-use#WHITE##{normal}#",
+    status = function(item) return Config.leftClickHostileAutoUse() and "enabled" or "disabled" end,
+    fct = function(item)
+      Config.setLeftClickHostileAutoUse(not Config.leftClickHostileAutoUse())
+      self.c_list:drawItem(item)
+    end,
+  }
+
+  local resume_auto_use_zone = Textzone.new{
+    width = self.c_desc.w,
+    height = self.c_desc.h,
+    text = string.toTString [[When enabled, auto-use continues after a manually-targeted auto-use talent resolves if you still have energy (for example after an instant no-energy talent). Disable this to make auto-use stop after manual targeting.]]
+  }
+  data.list[#data.list+1] = {
+    zone = resume_auto_use_zone,
+    name = string.toTString"#GOLD##{bold}#Resume auto-use after manual targeting#WHITE##{normal}#",
+    status = function(item) return Config.resumeAutoUseAfterTargeting() and "enabled" or "disabled" end,
+    fct = function(item)
+      Config.setResumeAutoUseAfterTargeting(not Config.resumeAutoUseAfterTargeting())
+      self.c_list:drawItem(item)
+    end,
+  }
+
   local shadow_explore_zone = Textzone.new{
     width = self.c_desc.w,
     height = self.c_desc.h,

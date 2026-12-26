@@ -25,3 +25,18 @@ end
 if config.settings.tome.auto_use_tweaks.ignore_one_that_hunts_targeting == nil then
 	config.settings.tome.auto_use_tweaks.ignore_one_that_hunts_targeting = false
 end
+if config.settings.tome.auto_use_tweaks.rest_waits_auto_cooldowns == nil then
+	config.settings.tome.auto_use_tweaks.rest_waits_auto_cooldowns = true
+end
+if config.settings.tome.auto_use_tweaks.rest_to_full_after_combat == nil then
+	config.settings.tome.auto_use_tweaks.rest_to_full_after_combat = true
+end
+if config.settings.tome.auto_use_tweaks.left_click_hostile_auto_use == nil then
+	config.settings.tome.auto_use_tweaks.left_click_hostile_auto_use = true
+end
+if config.settings.tome.auto_use_tweaks.resume_auto_use_after_targeting == nil then
+	config.settings.tome.auto_use_tweaks.resume_auto_use_after_targeting = true
+end
+if config.settings.tome.auto_use_tweaks.hide_auto_explore_rest_dialog == nil then
+	config.settings.tome.auto_use_tweaks.hide_auto_explore_rest_dialog = true
+end

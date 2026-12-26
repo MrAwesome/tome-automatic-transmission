@@ -40,6 +40,11 @@ Change them from the game menu: **Game Options → Gameplay** (addon `[AT]` tab)
 | `ignore_doomed_shadows_auto_use` | boolean | `false` | Auto-use enemy detection ignores enemy Doomed shadows with no current AI target. |
 | `ignore_doomed_shadows_targeting` | boolean | `false` | Target selection prefers regular hostiles over enemy Doomed shadows with no current AI target. |
 | `ignore_one_that_hunts_targeting` | boolean | `false` | Automatic/scan target selection skips The One That Hunts, the invulnerable creature summoned by the Writhing Ring of the Hunter. |
+| `rest_to_full_after_combat` | boolean | `true` | After auto-explore combat ends, rest to full and resume auto-explore automatically. Disable for vanilla auto-explore stopping behavior. |
+| `rest_waits_auto_cooldowns` | boolean | `true` | Rest waits for cooldowns of auto-use talents whose rules prevent firing during rest. Disable to make rest ignore auto-use talents like vanilla. |
+| `left_click_hostile_auto_use` | boolean | `true` | Left-clicking a visible hostile performs a turn and runs left-click auto-use talents. Disable to restore vanilla left-click behavior. |
+| `resume_auto_use_after_targeting` | boolean | `true` | Continue auto-use after a manually-targeted auto-use talent resolves if the player still has energy. |
+| `hide_auto_explore_rest_dialog` | boolean | `true` | Hide the rest popup while resting automatically after auto-explore combat. Rest still stops normally on Enter. |
 
 ## Semantics
 

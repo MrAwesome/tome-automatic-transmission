@@ -8,6 +8,11 @@ local IGNORE_DOOMED_SHADOWS_AUTO_EXPLORE_KEY = "ignore_doomed_shadows_auto_explo
 local IGNORE_DOOMED_SHADOWS_AUTO_USE_KEY = "ignore_doomed_shadows_auto_use"
 local IGNORE_DOOMED_SHADOWS_TARGETING_KEY = "ignore_doomed_shadows_targeting"
 local IGNORE_ONE_THAT_HUNTS_TARGETING_KEY = "ignore_one_that_hunts_targeting"
+local REST_WAITS_AUTO_COOLDOWNS_KEY = "rest_waits_auto_cooldowns"
+local REST_TO_FULL_AFTER_COMBAT_KEY = "rest_to_full_after_combat"
+local LEFT_CLICK_HOSTILE_AUTO_USE_KEY = "left_click_hostile_auto_use"
+local RESUME_AUTO_USE_AFTER_TARGETING_KEY = "resume_auto_use_after_targeting"
+local HIDE_AUTO_EXPLORE_REST_DIALOG_KEY = "hide_auto_explore_rest_dialog"
 
 local GlobalSettings = require "mod.auto_use.global_settings"
 
@@ -20,6 +25,11 @@ local GLOBAL_OPTION_KEYS = {
 	[IGNORE_DOOMED_SHADOWS_AUTO_USE_KEY] = true,
 	[IGNORE_DOOMED_SHADOWS_TARGETING_KEY] = true,
 	[IGNORE_ONE_THAT_HUNTS_TARGETING_KEY] = true,
+	[REST_WAITS_AUTO_COOLDOWNS_KEY] = true,
+	[REST_TO_FULL_AFTER_COMBAT_KEY] = true,
+	[LEFT_CLICK_HOSTILE_AUTO_USE_KEY] = true,
+	[RESUME_AUTO_USE_AFTER_TARGETING_KEY] = true,
+	[HIDE_AUTO_EXPLORE_REST_DIALOG_KEY] = true,
 }
 
 local GLOBAL_OPTION_DEFAULTS = {
@@ -31,6 +41,11 @@ local GLOBAL_OPTION_DEFAULTS = {
 	[IGNORE_DOOMED_SHADOWS_AUTO_USE_KEY] = false,
 	[IGNORE_DOOMED_SHADOWS_TARGETING_KEY] = false,
 	[IGNORE_ONE_THAT_HUNTS_TARGETING_KEY] = false,
+	[REST_WAITS_AUTO_COOLDOWNS_KEY] = true,
+	[REST_TO_FULL_AFTER_COMBAT_KEY] = true,
+	[LEFT_CLICK_HOSTILE_AUTO_USE_KEY] = true,
+	[RESUME_AUTO_USE_AFTER_TARGETING_KEY] = true,
+	[HIDE_AUTO_EXPLORE_REST_DIALOG_KEY] = true,
 }
 
 local function globalOptions()
@@ -163,6 +178,56 @@ end
 
 function _M.setIgnoreOneThatHuntsTargeting(enabled)
 	saveSetting(IGNORE_ONE_THAT_HUNTS_TARGETING_KEY, enabled and true or false)
+end
+
+--- Rest should wait for cooldowns of auto-use talents whose rules prevent
+--- them from firing during rest. Defaults to true.
+function _M.restWaitsAutoCooldowns()
+	return settingEnabled(REST_WAITS_AUTO_COOLDOWNS_KEY, true)
+end
+
+function _M.setRestWaitsAutoCooldowns(enabled)
+	saveSetting(REST_WAITS_AUTO_COOLDOWNS_KEY, enabled and true or false)
+end
+
+--- Auto-explore rests to full after combat and resumes automatically.
+--- Defaults to true.
+function _M.restToFullAfterCombat()
+	return settingEnabled(REST_TO_FULL_AFTER_COMBAT_KEY, true)
+end
+
+function _M.setRestToFullAfterCombat(enabled)
+	saveSetting(REST_TO_FULL_AFTER_COMBAT_KEY, enabled and true or false)
+end
+
+--- Left-clicking a hostile performs a turn and runs left-click auto-use
+--- talents. Defaults to true.
+function _M.leftClickHostileAutoUse()
+	return settingEnabled(LEFT_CLICK_HOSTILE_AUTO_USE_KEY, true)
+end
+
+function _M.setLeftClickHostileAutoUse(enabled)
+	saveSetting(LEFT_CLICK_HOSTILE_AUTO_USE_KEY, enabled and true or false)
+end
+
+--- Continue auto-use after a manually-targeted auto-use talent resolves if
+--- the player still has energy. Defaults to true.
+function _M.resumeAutoUseAfterTargeting()
+	return settingEnabled(RESUME_AUTO_USE_AFTER_TARGETING_KEY, true)
+end
+
+function _M.setResumeAutoUseAfterTargeting(enabled)
+	saveSetting(RESUME_AUTO_USE_AFTER_TARGETING_KEY, enabled and true or false)
+end
+
+--- Hide the rest dialog during automatic rest after auto-explore combat.
+--- Defaults to true.
+function _M.hideAutoExploreRestDialog()
+	return settingEnabled(HIDE_AUTO_EXPLORE_REST_DIALOG_KEY, true)
+end
+
+function _M.setHideAutoExploreRestDialog(enabled)
+	saveSetting(HIDE_AUTO_EXPLORE_REST_DIALOG_KEY, enabled and true or false)
 end
 
 --- Map legacy presence names to the current schema.

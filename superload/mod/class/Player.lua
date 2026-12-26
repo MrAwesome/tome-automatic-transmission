@@ -222,7 +222,9 @@ function _M:automaticTalents()
 				-- The talent opened normal targeting and yielded. Do not run
 				-- later queued talents that could consume the turn and abandon it.
 				if manual_target and game.target_co then
-					self._at_resume_auto_use = true
+					if Config.resumeAutoUseAfterTargeting() then
+						self._at_resume_auto_use = true
+					end
 					break
 				end
 			end
@@ -266,10 +268,12 @@ function _M:restCheck(...)
 	-- rest that follows auto-explore combat.
 	local function check(...)
 		local hidden = {}
-		for tid, _ in pairs(self.talents_auto or {}) do
-			local cfg = Config.get(self, tid)
-			if Config.hasMeaningfulConstraints(cfg) or Config.hpConditionBlocksRest(self, cfg) then
-				hidden[tid] = true
+		if Config.restWaitsAutoCooldowns() then
+			for tid, _ in pairs(self.talents_auto or {}) do
+				local cfg = Config.get(self, tid)
+				if Config.hasMeaningfulConstraints(cfg) or Config.hpConditionBlocksRest(self, cfg) then
+					hidden[tid] = true
+				end
 			end
 		end
 		for tid, _ in pairs(hidden) do
@@ -365,7 +369,9 @@ trackAutoExploreCombat = function(self, no_stop)
 	end
 
 	if all_dead and not next(visible) then
-		if not combat.blind then self._auto_explore_rest_pending = true end
+		if Config.restToFullAfterCombat() and not combat.blind then
+			self._auto_explore_rest_pending = true
+		end
 		self._auto_explore_combat = nil
 		self._auto_explore_session = nil
 		return
@@ -395,8 +401,8 @@ local function startAutoExploreRest(self)
 		end)
 
 	-- Auto-rest is unattended; keep the dialog registered so Enter still stops
-	-- it, but do not draw the popup.
-	if self.resting and self.resting.dialog then
+	-- it, but optionally do not draw the popup.
+	if Config.hideAutoExploreRestDialog() and self.resting and self.resting.dialog then
 		self.resting.dialog.__showup = nil
 		self.resting.dialog.__hidden = true
 	end
@@ -440,7 +446,7 @@ local super_restStep = _M.restStep
 function _M:restStep(...)
 	if self._auto_explore_rest_pending then
 		self._auto_explore_rest_pending = nil
-		if not self.resting then
+		if Config.restToFullAfterCombat() and not self.resting then
 			startAutoExploreRest(self)
 			if self.resting then return true end
 		end
