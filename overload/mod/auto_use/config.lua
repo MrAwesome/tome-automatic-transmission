@@ -7,6 +7,39 @@ local AUTO_EXPLORE_LOST_SIGHT_KEY = "stop_auto_explore_on_lost_enemy_sight"
 local IGNORE_DOOMED_SHADOWS_AUTO_EXPLORE_KEY = "ignore_doomed_shadows_auto_explore"
 local IGNORE_DOOMED_SHADOWS_AUTO_USE_KEY = "ignore_doomed_shadows_auto_use"
 local IGNORE_DOOMED_SHADOWS_TARGETING_KEY = "ignore_doomed_shadows_targeting"
+local IGNORE_ONE_THAT_HUNTS_TARGETING_KEY = "ignore_one_that_hunts_targeting"
+
+local GlobalSettings = require "mod.auto_use.global_settings"
+
+local GLOBAL_OPTION_KEYS = {
+	[GLOBAL_SETTINGS_KEY] = true,
+	[EQUILIBRIUM_FAIL_CHANCE_KEY] = true,
+	[DEBUFF_FAIL_CHANCE_KEY] = true,
+	[AUTO_EXPLORE_LOST_SIGHT_KEY] = true,
+	[IGNORE_DOOMED_SHADOWS_AUTO_EXPLORE_KEY] = true,
+	[IGNORE_DOOMED_SHADOWS_AUTO_USE_KEY] = true,
+	[IGNORE_DOOMED_SHADOWS_TARGETING_KEY] = true,
+	[IGNORE_ONE_THAT_HUNTS_TARGETING_KEY] = true,
+}
+
+local GLOBAL_OPTION_DEFAULTS = {
+	[GLOBAL_SETTINGS_KEY] = true,
+	[EQUILIBRIUM_FAIL_CHANCE_KEY] = 0,
+	[DEBUFF_FAIL_CHANCE_KEY] = 0,
+	[AUTO_EXPLORE_LOST_SIGHT_KEY] = true,
+	[IGNORE_DOOMED_SHADOWS_AUTO_EXPLORE_KEY] = false,
+	[IGNORE_DOOMED_SHADOWS_AUTO_USE_KEY] = false,
+	[IGNORE_DOOMED_SHADOWS_TARGETING_KEY] = false,
+	[IGNORE_ONE_THAT_HUNTS_TARGETING_KEY] = false,
+}
+
+local function globalOptions()
+	return GlobalSettings.ensure(GLOBAL_OPTION_KEYS, GLOBAL_OPTION_DEFAULTS)
+end
+
+local function saveGlobalOptions()
+	GlobalSettings.save(GLOBAL_OPTION_KEYS, globalOptions())
+end
 
 _M.defaults = {
 	enabled = true,
@@ -27,111 +60,69 @@ _M.defaults = {
 --- Global option: refuse auto-use while speed talents/effects that any
 --- non-movement action would cancel are active. Defaults to true.
 function _M.noAutoUseDuringSpeedTalents()
-	local settings = config and config.settings and config.settings.tome and config.settings.tome.auto_use_tweaks
-	if not settings or settings[GLOBAL_SETTINGS_KEY] == nil then return true end
+	local settings = globalOptions()
+	if settings[GLOBAL_SETTINGS_KEY] == nil then return true end
 	return settings[GLOBAL_SETTINGS_KEY] and true or false
 end
 
 function _M.setNoAutoUseDuringSpeedTalents(enabled)
 	if not config then return end
-	config.settings = config.settings or {}
-	config.settings.tome = config.settings.tome or {}
-	config.settings.tome.auto_use_tweaks = config.settings.tome.auto_use_tweaks or {}
-	config.settings.tome.auto_use_tweaks[GLOBAL_SETTINGS_KEY] = enabled and true or false
-
-	if game then
-		local value = config.settings.tome.auto_use_tweaks[GLOBAL_SETTINGS_KEY]
-		game:saveSettings("tome.auto_use_tweaks." .. GLOBAL_SETTINGS_KEY,
-			("tome.auto_use_tweaks.%s = %s\n"):format(GLOBAL_SETTINGS_KEY, tostring(value)))
-	end
+	globalOptions()[GLOBAL_SETTINGS_KEY] = enabled and true or false
+	saveGlobalOptions()
 end
 
 --- Minimum equilibrium failure chance at which auto-use is skipped. Defaults
 --- to 0%, which skips whenever any chance of failure exists.
 function _M.equilibriumFailChanceThreshold()
-	local settings = config and config.settings and config.settings.tome and config.settings.tome.auto_use_tweaks
-	local threshold = settings and settings[EQUILIBRIUM_FAIL_CHANCE_KEY]
+	local threshold = globalOptions()[EQUILIBRIUM_FAIL_CHANCE_KEY]
 	if type(threshold) ~= "number" then return 0 end
 	return math.floor(util.bound(threshold, 0, 100))
 end
 
 function _M.setEquilibriumFailChanceThreshold(threshold)
 	if not config then return end
-	config.settings = config.settings or {}
-	config.settings.tome = config.settings.tome or {}
-	config.settings.tome.auto_use_tweaks = config.settings.tome.auto_use_tweaks or {}
 	threshold = math.floor(util.bound(tonumber(threshold) or 0, 0, 100))
-	config.settings.tome.auto_use_tweaks[EQUILIBRIUM_FAIL_CHANCE_KEY] = threshold
-
-	if game then
-		game:saveSettings("tome.auto_use_tweaks." .. EQUILIBRIUM_FAIL_CHANCE_KEY,
-			("tome.auto_use_tweaks.%s = %d\n"):format(EQUILIBRIUM_FAIL_CHANCE_KEY, threshold))
-	end
+	globalOptions()[EQUILIBRIUM_FAIL_CHANCE_KEY] = threshold
+	saveGlobalOptions()
 end
 
 --- Minimum total debuff failure chance at which auto-use is skipped.
 function _M.debuffFailChanceThreshold()
-	local settings = config and config.settings and config.settings.tome and config.settings.tome.auto_use_tweaks
-	local threshold = settings and settings[DEBUFF_FAIL_CHANCE_KEY]
+	local threshold = globalOptions()[DEBUFF_FAIL_CHANCE_KEY]
 	if type(threshold) ~= "number" then return 0 end
 	return math.floor(util.bound(threshold, 0, 100))
 end
 
 function _M.setDebuffFailChanceThreshold(threshold)
 	if not config then return end
-	config.settings = config.settings or {}
-	config.settings.tome = config.settings.tome or {}
-	config.settings.tome.auto_use_tweaks = config.settings.tome.auto_use_tweaks or {}
 	threshold = math.floor(util.bound(tonumber(threshold) or 0, 0, 100))
-	config.settings.tome.auto_use_tweaks[DEBUFF_FAIL_CHANCE_KEY] = threshold
-
-	if game then
-		game:saveSettings("tome.auto_use_tweaks." .. DEBUFF_FAIL_CHANCE_KEY,
-			("tome.auto_use_tweaks.%s = %d\n"):format(DEBUFF_FAIL_CHANCE_KEY, threshold))
-	end
+	globalOptions()[DEBUFF_FAIL_CHANCE_KEY] = threshold
+	saveGlobalOptions()
 end
 
 --- Whether a living enemy leaving sight stops auto-explore. Defaults to true.
 function _M.stopAutoExploreOnLostEnemySight()
-	local settings = config and config.settings and config.settings.tome and config.settings.tome.auto_use_tweaks
-	if not settings then return true end
-	local enabled = settings[AUTO_EXPLORE_LOST_SIGHT_KEY]
+	local enabled = globalOptions()[AUTO_EXPLORE_LOST_SIGHT_KEY]
 	if enabled == nil then return true end
 	return enabled and true or false
 end
 
 function _M.setStopAutoExploreOnLostEnemySight(enabled)
 	if not config then return end
-	config.settings = config.settings or {}
-	config.settings.tome = config.settings.tome or {}
-	config.settings.tome.auto_use_tweaks = config.settings.tome.auto_use_tweaks or {}
-	config.settings.tome.auto_use_tweaks[AUTO_EXPLORE_LOST_SIGHT_KEY] = enabled and true or false
-
-	if game then
-		local value = config.settings.tome.auto_use_tweaks[AUTO_EXPLORE_LOST_SIGHT_KEY]
-		game:saveSettings("tome.auto_use_tweaks." .. AUTO_EXPLORE_LOST_SIGHT_KEY,
-			("tome.auto_use_tweaks.%s = %s\n"):format(AUTO_EXPLORE_LOST_SIGHT_KEY, tostring(value)))
-	end
+	globalOptions()[AUTO_EXPLORE_LOST_SIGHT_KEY] = enabled and true or false
+	saveGlobalOptions()
 end
 
 local function settingEnabled(key, default)
-	local settings = config and config.settings and config.settings.tome and config.settings.tome.auto_use_tweaks
-	if not settings or settings[key] == nil then return default end
+	local settings = globalOptions()
+	if settings[key] == nil then return default end
 	return settings[key] and true or false
 end
 
 local function saveSetting(key, value)
 	if not config then return end
-	config.settings = config.settings or {}
-	config.settings.tome = config.settings.tome or {}
-	config.settings.tome.auto_use_tweaks = config.settings.tome.auto_use_tweaks or {}
-	config.settings.tome.auto_use_tweaks[key] = value
-
-	if game then
-		local saved = config.settings.tome.auto_use_tweaks[key]
-		game:saveSettings("tome.auto_use_tweaks." .. key,
-			("tome.auto_use_tweaks.%s = %s\n"):format(key, tostring(saved)))
-	end
+	globalOptions()[key] = value
+	saveGlobalOptions()
 end
 
 --- Ignore enemy Doomed shadows with no current AI target in auto-explore and
@@ -162,6 +153,16 @@ end
 
 function _M.setIgnoreDoomedShadowsTargeting(enabled)
 	saveSetting(IGNORE_DOOMED_SHADOWS_TARGETING_KEY, enabled and true or false)
+end
+
+--- Ignore The One That Hunts (Writhing Ring of the Hunter) in automatic and
+--- scan target selection. Defaults to false.
+function _M.ignoreOneThatHuntsTargeting()
+	return settingEnabled(IGNORE_ONE_THAT_HUNTS_TARGETING_KEY, false)
+end
+
+function _M.setIgnoreOneThatHuntsTargeting(enabled)
+	saveSetting(IGNORE_ONE_THAT_HUNTS_TARGETING_KEY, enabled and true or false)
 end
 
 --- Map legacy presence names to the current schema.

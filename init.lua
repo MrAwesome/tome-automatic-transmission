@@ -2,7 +2,7 @@ long_name = "Automatic Transmission"
 short_name = "automatic_transmission"
 for_module = "tome"
 version = {1,7,6}
-addon_version = {1,1,7}
+addon_version = {1,1,8}
 weight = 100
 author = { "Gleesus", "admin@gleesus.net" }
 homepage = "https://github.com/MrAwesome/tome-automatic-transmission"
@@ -20,6 +20,7 @@ Features:
 * Auto-explore can stop when an enemy leaves sight
 * Rest fully before continuing auto-explore after combat
 * Optional ignoring of enemy Doomed shadows that are not pursuing a target
+* Optional ignoring of The One That Hunts (Writhing Ring of the Hunter) when targeting
 * Talent priority list you can edit live
 
 Per-talent rules (right-click a talent to configure):
@@ -44,6 +45,7 @@ Adds game options:
 * "Skip auto-use when EQ fail chance >= threshold" - threshold from 0-100%, defaults to 0% (skip whenever any failure chance exists)
 * "Skip auto-use when debuff fail chance >= threshold" - threshold from 0-100%, defaults to 0% (skip whenever any applicable debuff failure chance exists)
 * "Ignore docile shadows" toggles for auto-explore/rest, auto-use, and targeting - all disabled by default
+* "Ignore The One That Hunts when targeting" toggle - disabled by default
 
 Based originally on this very sweet addon:
 https://te4.org/games/addons/tome/auto_use_tweaks

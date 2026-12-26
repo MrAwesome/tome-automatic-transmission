@@ -46,7 +46,7 @@ See `docs/config-schema.md`.
 |-------|---------|------|
 | Per-character active rules | `game.player.talents_auto_config[key]` | In-memory, saved to character file |
 | Cross-character defaults | `config.settings.tome.auto_use_tweaks.talent_prefs[key]` | `game:saveSettings()` on every change |
-| Global addon options | `config.settings.tome.auto_use_tweaks` | `game:saveSettings()` on every change (Game Options → [AT] tab) |
+| Global addon options | `config.settings.tome.auto_use_tweaks` mirrored in `settings/tome.auto_use_tweaks.settings.cfg` | `global_settings.lua` saves all options on every change (Game Options → [AT] tab) |
 
 `Config.set()` writes to both. `Config.get()` merges: player config > global prefs > hard defaults.
 
@@ -55,6 +55,12 @@ entries before every save. ToME's boot module can replace `config.settings.tome`
 when updating old settings (`upgrades.v1_0_5`), and an empty in-memory table must
 not erase cross-character prefs. List fields such as `enemy_rank_rules` are
 authoritative in memory and are never merged entry-by-entry from disk.
+
+`global_settings.lua` gives the same treatment to global addon options. It loads
+the dedicated `settings/tome.auto_use_tweaks.settings.cfg` file directly, recovers
+legacy per-key `tome.auto_use_tweaks.<key>.cfg` files when needed, reapplies values
+if `config.settings.tome` is replaced, and writes all global keys together on each
+change.
 
 Normal talents use their talent ID as `key`. Object-use talents (`T_ACTIVATE_OBJECT_N`)
 use a stable `object:<uid>` key because those IDs are reassigned as inventory changes.

@@ -22,3 +22,6 @@ end
 if config.settings.tome.auto_use_tweaks.ignore_doomed_shadows_targeting == nil then
 	config.settings.tome.auto_use_tweaks.ignore_doomed_shadows_targeting = false
 end
+if config.settings.tome.auto_use_tweaks.ignore_one_that_hunts_targeting == nil then
+	config.settings.tome.auto_use_tweaks.ignore_one_that_hunts_targeting = false
+end

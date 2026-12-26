@@ -5,7 +5,9 @@
 | File | Role |
 |------|------|
 | `overload/mod/auto_use/config.lua` | Rule schema, defaults, player/global merge |
+| `overload/mod/auto_use/global_settings.lua` | Global option persistence (`tome.auto_use_tweaks.settings.cfg`) |
 | `overload/mod/auto_use/evaluate.lua` | Per-tick context builder + rule evaluator |
+| `overload/mod/auto_use/hunters.lua` | Detects The One That Hunts (Writhing Ring of the Hunter) |
 | `overload/mod/auto_use/prefs.lua` | Cross-character preference persistence |
 | `overload/mod/auto_use/summary.lua` | Human-readable rule descriptions |
 | `overload/mod/dialogs/AutoUseOptions.lua` | Rule-builder dialog (right-click Configure) |

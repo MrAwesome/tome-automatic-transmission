@@ -27,8 +27,9 @@ so different tiers/prefixes/rare names of the same power share defaults.
 
 ## Global Options
 
-Stored in `config.settings.tome.auto_use_tweaks` and shared across characters.
-Change them from the game menu: **Game Options → Gameplay**.
+Stored in `config.settings.tome.auto_use_tweaks` and persisted together in
+`settings/tome.auto_use_tweaks.settings.cfg`; shared across characters.
+Change them from the game menu: **Game Options → Gameplay** (addon `[AT]` tab).
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
@@ -38,6 +39,7 @@ Change them from the game menu: **Game Options → Gameplay**.
 | `ignore_doomed_shadows_auto_explore` | boolean | `false` | Auto-explore and rest ignore enemy Doomed shadows with no current AI target. |
 | `ignore_doomed_shadows_auto_use` | boolean | `false` | Auto-use enemy detection ignores enemy Doomed shadows with no current AI target. |
 | `ignore_doomed_shadows_targeting` | boolean | `false` | Target selection prefers regular hostiles over enemy Doomed shadows with no current AI target. |
+| `ignore_one_that_hunts_targeting` | boolean | `false` | Automatic/scan target selection skips The One That Hunts, the invulnerable creature summoned by the Writhing Ring of the Hunter. |
 
 ## Semantics
 
@@ -55,6 +57,7 @@ Change them from the game menu: **Game Options → Gameplay**.
 - **`sustained = "off_when_enemies"`** — deactivates sustain when enemies appear
 - **`sustained = "off_when_enemies_on_when_safe"`** — activates sustain when safe, deactivates it when enemies appear (combines both options above)
 - **Ignored Doomed shadows** — an enemy Doomed shadow (`is_doomed_shadow`) counts as "docile" when it has no current AI actor target (`ai_target.actor`) and no active `shadow_wall`; location/wandering targets do not count. Shadows owned by the player (`summoner == player`) are never ignored. The three `ignore_doomed_shadows_*` options are independent. Auto-use shadow ignoring affects enemy-list rules and `is_safe`; the separate `in_combat` rule still uses normal game combat state. Target selection falls back to a shadow when no regular hostile is valid.
+- **Ignored ring hunter** — The One That Hunts is identified by `ring_actor` matching the player. With `ignore_one_that_hunts_targeting` enabled, target scan and auto-use target selection skip it; it remains selectable manually.
 
 ## Examples
 

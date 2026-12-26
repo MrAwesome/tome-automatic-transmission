@@ -3,6 +3,7 @@ local _M = {}
 local Config = require "mod.auto_use.config"
 local Ranks = require "mod.auto_use.ranks"
 local Shadows = require "mod.auto_use.shadows"
+local Hunters = require "mod.auto_use.hunters"
 local fail_log_cache = setmetatable({}, {__mode="k"})
 
 local function shouldLogFailSkip(self, talent)
@@ -150,10 +151,11 @@ function _M.autoTarget(self, ctx, talent)
 		max_distance = reach
 	end
 
+	local ignore_hunter = Config.ignoreOneThatHuntsTargeting()
 	local best, best_distance
 	for _, foe in ipairs(ctx.spotted or {}) do
 		local actor = foe.actor
-		if actor then
+		if actor and not (ignore_hunter and Hunters.isRingHunter(self, actor)) then
 			local distance = core.fov.distance(self.x, self.y, foe.x, foe.y)
 			if distance <= max_distance and (not best_distance or distance < best_distance) then
 				best, best_distance = actor, distance

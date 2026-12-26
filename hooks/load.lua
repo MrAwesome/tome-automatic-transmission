@@ -166,6 +166,21 @@ Movement and other actions you perform manually are unaffected. Disable this if 
       self.c_list:drawItem(item)
     end,
   }
+
+  local hunter_targeting_zone = Textzone.new{
+    width = self.c_desc.w,
+    height = self.c_desc.h,
+    text = string.toTString [[When enabled, automatic and scan target selection skip The One That Hunts, the invulnerable creature summoned by the Writhing Ring of the Hunter. Other hostiles are targeted instead; the Hunter can still be selected manually.]]
+  }
+  data.list[#data.list+1] = {
+    zone = hunter_targeting_zone,
+    name = string.toTString"#GOLD##{bold}#Ignore The One That Hunts when targeting#WHITE##{normal}#",
+    status = function(item) return Config.ignoreOneThatHuntsTargeting() and "enabled" or "disabled" end,
+    fct = function(item)
+      Config.setIgnoreOneThatHuntsTargeting(not Config.ignoreOneThatHuntsTargeting())
+      self.c_list:drawItem(item)
+    end,
+  }
 end)
 
 class:bindHook("ToME:run", function(self, data)
